@@ -158,7 +158,10 @@ Ids are the glue: node ids and stream ids come from `graph.json` and never chang
 - Empties: `flame_<node id>` at each flare tip, `fog_<object id>` at each vaporiser bank,
   `plume_<object id>` above each cooling tower cell row, `label_<node id>` where the label of the node sits.
 - Materials named `mat_<name>`; pipe materials `fluid_<fluid>` with the base colours of
-  `spec/art_direction.md`. Pipes must keep their own material per fluid so the viewer can tint them.
+  `spec/art_direction.md`. Each pipe mesh has its own material instance (named
+  `fluid_<fluid>_<stream id>`) so the viewer can tint every stream on its own.
+- Pipe UVs: `u` = normalised distance along the route, 0 at the source end and 1 at the destination end;
+  `v` goes around the pipe. The viewer uses `u` to make colour fronts travel.
 
 `out/web/viewer.json` (three.js frame, y up):
 
