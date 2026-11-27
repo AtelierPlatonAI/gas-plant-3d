@@ -155,6 +155,7 @@ Ids are the glue: node ids and stream ids come from `graph.json` and never chang
 
 - Node names: `eq_<object id>` per layout object (children allowed, the root carries the name),
   `pipe_<stream id>` per route (one mesh), `rack_<id>`, `road_<id>`, `rail_<id>`, `pad_<id>`, `ground`.
+  When a site id already starts with its prefix (`rack_main`), use it as is (no `rack_rack_main`).
 - Empties: `flame_<node id>` at each flare tip, `fog_<object id>` at each vaporiser bank,
   `plume_<object id>` above each cooling tower cell row, `label_<node id>` where the label of the node sits.
 - Materials named `mat_<name>`; pipe materials `fluid_<fluid>` with the base colours of
@@ -208,6 +209,8 @@ The video maps simulation time to video time with these keys (linear between key
 
 | video (s) | 0 | 6 | 10 | 11.5 | 16 | 21 | 24 | 26 |
 |---|---|---|---|---|---|---|---|---|
-| sim (s) | 0 | 0 | 240 | 300 | 540 | 1200 | 1920 | 2400 |
+| sim (s) | 0 | 0 | 240 | 300 | 400 | 1100 | 1600 | 2400 |
+
+(Revised after the real scenario: flare_open = 400 s lands at 16 s, flare_closed = 1490 s at about 23.3 s.)
 
 Before 6 s the plant builds up, at sim time 0.
