@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#9CC3E6">
+<meta name="color-scheme" content="light">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:image" content="{{OG_IMAGE}}">
+<meta property="og:url" content="{{SITE_URL}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{DESCRIPTION}}">
+<meta name="twitter:image" content="{{OG_IMAGE}}">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/Inter-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="viewer.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="top">
+    <section class="card" id="topcard" aria-live="polite">
+      <div class="kicker">Simulation sur un plan public · valeurs plausibles</div>
+      <h1 id="topcard-title">Usine hydrogène et ammoniac</h1>
+      <div class="line" id="topcard-line"></div>
+    </section>
+    <div class="pills">
+      <button class="pill" id="btn-home" type="button" aria-label="Vue d'ensemble">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <span>Vue d'ensemble</span>
+      </button>
+      <button class="pill" id="btn-sources" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/></svg>
+        <span>Sources</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="hint" class="card is-on" role="note">
+    Glissez pour tourner, pincez pour zoomer, touchez une unité pour la détailler.
+  </div>
+
+  <div id="bottom">
+    <aside class="card" id="fiche" hidden aria-live="polite">
+      <button class="icon-btn fiche-close" id="fiche-close" type="button" aria-label="Fermer la fiche">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <h2 id="fiche-title"></h2>
+      <div class="fiche-meta"><span class="chip" id="fiche-evidence"></span><span class="fiche-tag" id="fiche-tag"></span></div>
+      <p id="fiche-role"></p>
+      <div class="fiche-state" id="fiche-state"></div>
+      <div class="fiche-head" id="fiche-values-head">Débits en ce moment</div>
+      <ul id="fiche-values"></ul>
+    </aside>
+
+    <section class="card" id="chart" aria-label="Courbes de la simulation">
+      <div class="chart-head">
+        <button class="chart-title" id="chart-toggle" type="button" aria-expanded="true" aria-controls="chart-rows">La simulation
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <span class="clock" id="clock">t = 0 min</span>
+      </div>
+      <div id="chart-rows"></div>
+    </section>
+
+    <section class="card" id="transport" aria-label="Lecture du scénario">
+      <button class="play" id="btn-play" type="button" aria-label="Lecture">
+        <svg class="i-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>
+      </button>
+      <div class="timeline" id="timeline">
+        <div class="ticks" id="ticks"></div>
+        <input id="seek" type="range" min="0" max="2400" step="1" value="0" aria-label="Temps de la simulation">
+      </div>
+      <button class="speed" id="btn-speed" type="button" aria-label="Vitesse de lecture">×60</button>
+    </section>
+  </div>
+</div>
+
+<div id="sources" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sources-title">
+  <div class="sheet-card">
+    <button class="icon-btn fiche-close" id="sources-close" type="button" aria-label="Fermer">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 id="sources-title">Sources et limites</h2>
+    <p class="disclaimer">Sans lien avec INVISTA ni thyssenkrupp Uhde.</p>
+
+    <h3>Le plan</h3>
+    <p>Implantation et formes tirées du plan d'ensemble Uhde (USAPL-PI-LD-00001 rev B, 2013), page 24 du dossier public de l'EPA : usine d'hydrogène et d'ammoniac d'INVISTA, Victoria, Texas. Les liens entre unités viennent du schéma de procédé (page 22).</p>
+    <p><a href="https://archive.epa.gov/region6/6pd/air/pd-r/ghg/web/pdf/invista-ammonia-unit-app.pdf" target="_blank" rel="noopener noreferrer">Dossier EPA 2013 (PDF)</a></p>
+    <p>Sur les fiches, « lu sur le plan » veut dire que le repère est écrit sur le plan, « déduit » qu'il est déduit de la numérotation Uhde. Les formes sont simplifiées : c'est une maquette, pas un relevé.</p>
+
+    <h3>La simulation</h3>
+    <p id="sources-sim">Simulation avec DWSIM. Les valeurs sont plausibles, ce ne sont pas celles de l'usine réelle.</p>
+    <p id="sources-method" hidden></p>
+    <ul id="sources-assumptions" hidden></ul>
+
+    <h3>Auteur</h3>
+    <p><a href="https://atelier-platon.ai" target="_blank" rel="noopener noreferrer">atelier-platon.ai</a> · <a href="https://github.com/AtelierPlatonAI/gas-plant-3d" target="_blank" rel="noopener noreferrer">Code source sur GitHub</a></p>
+    <ul id="sources-credits" hidden></ul>
+  </div>
+</div>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader-inner">
+    <div class="loader-title">Usine hydrogène et ammoniac</div>
+    <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+    <div class="loader-text" id="loader-text">Chargement de la maquette 3D</div>
+  </div>
+</div>
+
+<noscript><div class="fatal">Cette maquette 3D a besoin de JavaScript.</div></noscript>
+<script>
+  // Guard: if the 3D library cannot load (no import map support, blocked CDN), say so instead of loading forever.
+  (function () {
+    function giveUp(text) {
+      if (window.__plantStarted) return;
+      var t = document.getElementById('loader-text');
+      var bar = document.querySelector('.loader-bar');
+      if (t) t.textContent = text;
+      if (bar) bar.style.visibility = 'hidden';
+    }
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+      giveUp('Ce navigateur est trop ancien pour la 3D. Ouvrez le lien dans Safari ou Chrome.');
+      return;
+    }
+    window.__plantGiveUp = function () { giveUp('Impossible de charger la 3D. Vérifiez votre connexion et rechargez la page.'); };
+    setTimeout(window.__plantGiveUp, 25000);
+  })();
+</script>
+<script type="module" src="viewer.js" onerror="window.__plantGiveUp &amp;&amp; window.__plantGiveUp()"></script>
+</body>
+</html>

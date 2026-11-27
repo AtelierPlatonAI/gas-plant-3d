@@ -1,0 +1,1 @@
+{ "name": "gas-plant-3d-web-dev", "private": true, "type": "module", "dependencies": { "playwright-core": "^1.65.1" } }
