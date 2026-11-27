@@ -1,0 +1,283 @@
+"""Storyboard: camera poses, captions, label windows, French node descriptions.
+
+Shared by build_scene.py (camera), project_labels.py and compose.py (text). Pure Python.
+"""
+
+import math
+
+from common import (FPS, N_FRAMES, SUN_ELEVATION_DEG, Scenario, clamp, interp, sim_of_video, video_of_sim)
+
+SENSOR_W = 36.0
+ASPECT = 2700.0 / 2160.0  # height / width
+SHIFT_Y = 0.05
+
+# ----------------------------------------------------------------------------
+# Texts (French)
+# ----------------------------------------------------------------------------
+
+CAPTION_INTRO = ("Un vrai plan d’usine : hydrogène et ammoniac, Texas",
+                 "Plan Uhde 2013, dossier public de l’EPA")
+CAPTION_NORMAL = "Marche normale : azote + hydrogène → ammoniac"
+CAPTION_TRIP = "La séparation d’air s’arrête"
+CAPTION_BACKUP = "Le secours azote prend le relais"
+CAPTION_FLARE = "L’hydrogène en trop part à la torchère"
+CAPTION_RAMP = "On baisse le reformeur : la torchère s’éteint"
+END_LINE_1 = "Simulation DWSIM sur un plan public · valeurs plausibles, pas l’usine réelle"
+END_LINE_2 = "atelier-platon.ai"
+
+NODE_DESCRIPTIONS = {
+    "ASU": "Sépare l’air en azote et en oxygène à très basse température (boîte froide).",
+    "N2_BACKUP": "Azote liquide stocké puis vaporisé à l’air ambiant quand la séparation d’air s’arrête.",
+    "DESULF": "Retire le soufre du gaz naturel avant le reformage.",
+    "REFORMER": "Four qui transforme gaz naturel et vapeur en gaz de synthèse riche en hydrogène.",
+    "CO_SHIFT": "Convertit le monoxyde de carbone en hydrogène supplémentaire.",
+    "PSA": "Purifie l’hydrogène par adsorption modulée en pression.",
+    "H2_FLARE": "Brûle l’hydrogène en excès quand le réseau n’est pas équilibré.",
+    "SYNGAS_COMP": "Comprime le mélange azote + hydrogène vers la boucle de synthèse.",
+    "NH3_SYNTH": "Réacteur où l’azote et l’hydrogène forment l’ammoniac.",
+    "NH3_STARTUP_HEATER": "Four d’appoint qui chauffe le convertisseur au démarrage.",
+    "REFRIG": "Refroidit l’ammoniac pour le liquéfier.",
+    "NH3_RECOV": "Récupère l’ammoniac des gaz de purge.",
+    "NH3_FLARE": "Torchère de sécurité de l’ammoniac (veilleuse seule ici).",
+    "STEAM_TURB": "Turbines à vapeur qui entraînent les compresseurs.",
+    "BFW": "Eau d’alimentation des chaudières.",
+    "POLISH": "Traite l’eau avant son entrée en chaudière.",
+    "COOLING_WATER": "Tour de refroidissement : l’eau chaude est refroidie par des ventilateurs.",
+    "IA_PA": "Air comprimé pour les instruments et l’usine.",
+    "SUBSTATION": "Poste électrique du site.",
+}
+
+# Label windows (video seconds): node ids, shown while in frame, at most 4 at a time
+LABEL_WINDOWS = [
+    (6.8, 10.6, ["ASU", "REFORMER", "NH3_SYNTH", "PSA"]),
+    (10.6, 16.3, ["ASU", "N2_BACKUP", "SYNGAS_COMP"]),
+    (16.3, 24.0, ["H2_FLARE", "PSA", "REFORMER"]),
+]
+LABEL_FADE = 0.35
+
+
+def captions(scen):
+    """List of dicts {start, end, text, small}. Times follow the events when the scenario has them."""
+    t_trip = scen.event_video_time("asu_trip", 11.5) if scen else 11.5
+    caps = [
+        {"start": 0.0, "end": 2.5, "text": CAPTION_INTRO[0], "small": CAPTION_INTRO[1]},
+        {"start": 6.0, "end": min(10.4, t_trip - 0.2), "text": CAPTION_NORMAL},
+        {"start": t_trip - 0.2, "end": t_trip + 1.7, "text": CAPTION_TRIP},
+        {"start": t_trip + 1.7, "end": 16.0, "text": CAPTION_BACKUP},
+        {"start": 16.0, "end": 21.0, "text": CAPTION_FLARE},
+        {"start": 21.0, "end": 24.0, "text": CAPTION_RAMP},
+    ]
+    return caps
+
+
+CAPTION_FADE = 0.3
+CHART_START = 10.0
+CHART_FADE_OUT = (23.6, 24.2)
+END_CARD = (24.0, 26.0)
+
+# ----------------------------------------------------------------------------
+# Camera
+# ----------------------------------------------------------------------------
+
+
+def pchip(xs, ys):
+    """Monotone cubic Hermite interpolator (no overshoot), returns f(x)."""
+    n = len(xs)
+    h = [xs[i + 1] - xs[i] for i in range(n - 1)]
+    d = [(ys[i + 1] - ys[i]) / h[i] if h[i] > 1e-9 else 0.0 for i in range(n - 1)]
+    m = [0.0] * n
+    if n == 2:
+        m = [d[0], d[0]]
+    else:
+        for i in range(1, n - 1):
+            if d[i - 1] * d[i] > 0:
+                w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+                m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+        m[0] = d[0] if d[0] * (d[0] if n == 2 else d[0]) >= 0 else 0.0
+        m[-1] = d[-1]
+        # end slopes: three point, limited
+        m[0] = ((2 * h[0] + h[1]) * d[0] - h[0] * d[1]) / (h[0] + h[1])
+        if m[0] * d[0] <= 0:
+            m[0] = 0.0
+        elif d[0] * d[1] <= 0 and abs(m[0]) > 3 * abs(d[0]):
+            m[0] = 3 * d[0]
+        m[-1] = ((2 * h[-1] + h[-2]) * d[-1] - h[-1] * d[-2]) / (h[-1] + h[-2])
+        if m[-1] * d[-1] <= 0:
+            m[-1] = 0.0
+        elif d[-1] * d[-2] <= 0 and abs(m[-1]) > 3 * abs(d[-1]):
+            m[-1] = 3 * d[-1]
+
+    def f(x):
+        if x <= xs[0]:
+            return ys[0]
+        if x >= xs[-1]:
+            return ys[-1]
+        i = 0
+        while xs[i + 1] < x:
+            i += 1
+        t = (x - xs[i]) / h[i]
+        h00 = 2 * t ** 3 - 3 * t ** 2 + 1
+        h10 = t ** 3 - 2 * t ** 2 + t
+        h01 = -2 * t ** 3 + 3 * t ** 2
+        h11 = t ** 3 - t ** 2
+        return h00 * ys[i] + h10 * h[i] * m[i] + h01 * ys[i + 1] + h11 * h[i] * m[i + 1]
+
+    return f
+
+
+def cam_axes(az_deg, pitch_deg):
+    """Forward, right, up unit vectors of a camera at azimuth az (clockwise from plant north, seen from
+    the target) and pitch (0 horizontal, 90 looking straight down)."""
+    az, p = math.radians(az_deg), math.radians(pitch_deg)
+    fwd = (-math.sin(az) * math.cos(p), -math.cos(az) * math.cos(p), -math.sin(p))
+    right = (-math.cos(az), math.sin(az), 0.0)
+    up = (right[1] * fwd[2] - right[2] * fwd[1], right[2] * fwd[0] - right[0] * fwd[2],
+          right[0] * fwd[1] - right[1] * fwd[0])
+    return fwd, right, up
+
+
+def cam_position(target, dist, az_deg, pitch_deg):
+    az, p = math.radians(az_deg), math.radians(pitch_deg)
+    return (target[0] + dist * math.sin(az) * math.cos(p), target[1] + dist * math.cos(az) * math.cos(p),
+            target[2] + dist * math.sin(p))
+
+
+def fit_distance(points, target, az, pitch, focal, use_w=0.9, use_h=0.62):
+    """Smallest distance at which all points fit in the usable part of the frame."""
+    fwd, right, up = cam_axes(az, pitch)
+    th = (SENSOR_W / 2) / focal
+    tv = th * ASPECT
+    best = 10.0
+    for p in points:
+        r = [p[i] - target[i] for i in range(3)]
+        x = sum(r[i] * right[i] for i in range(3))
+        y = sum(r[i] * up[i] for i in range(3))
+        dep = sum(r[i] * fwd[i] for i in range(3))
+        best = max(best, abs(x) / (th * use_w) - dep, abs(y) / (tv * use_h) - dep)
+    return best
+
+
+def object_by_node(layout):
+    """Priority 1 object of each node."""
+    res = {}
+    for ob in layout["objects"]:
+        n = ob.get("node")
+        if n and ob.get("label_priority") == 1:
+            res[n] = ob
+    return res
+
+
+def bbox_points(lo, hi, zmax):
+    return [(x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (0.0, zmax)]
+
+
+def route_point(points, frac):
+    """Point at normalised arc length frac along a 3D polyline."""
+    seg = [math.dist(points[i], points[i + 1]) for i in range(len(points) - 1)]
+    total = sum(seg) or 1.0
+    s = frac * total
+    for i, l in enumerate(seg):
+        if s <= l or i == len(seg) - 1:
+            f = s / l if l else 0.0
+            return tuple(points[i][k] + (points[i + 1][k] - points[i][k]) * f for k in range(3))
+        s -= l
+    return tuple(points[-1])
+
+
+def camera_keys(layout):
+    """Return a list of (t, target(3), dist, az, pitch, focal) following the storyboard."""
+    g = layout["ground"]
+    ext = g["model_extent"]
+    lo, hi = ext["min"], ext["max"]
+    cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
+    zmax = max([o["size"][2] + o.get("elevation", 0.0) for o in layout["objects"]] + [30.0])
+    by_node = object_by_node(layout)
+    corners = g["image_corners_world"]
+    sx = sum(c[0] for c in corners) / 4
+    sy = sum(c[1] for c in corners) / 4
+    sheet_w = max(c[0] for c in corners) - min(c[0] for c in corners)
+    f = 35.0
+    th = (SENSOR_W / 2) / f
+    model_pts = bbox_points(lo, hi, zmax * 0.75)
+
+    def top_dist_for_width(w, use_w=0.96):
+        return (w / 2) / (th * use_w)
+
+    d_sheet = top_dist_for_width(sheet_w, 0.97)
+    d_model_top = max(top_dist_for_width(hi[0] - lo[0] + 40, 0.94), 120.0)
+    az_w, p_w = 215.0, 38.0
+    tgt_w = (cx, cy, 6.0)
+    d_wide = fit_distance(model_pts, tgt_w, az_w, p_w, f, 0.92, 0.66)
+    az_w2, p_w2 = 205.0, 36.0
+    d_wide2 = fit_distance(model_pts, tgt_w, az_w2, p_w2, f, 0.92, 0.66) * 0.97
+
+    def pos_of(node, default):
+        o = by_node.get(node)
+        return (o["center"][0], o["center"][1]) if o else default
+
+    asu = pos_of("ASU", (lo[0] + 20, cy))
+    vap = pos_of("N2_BACKUP", asu)
+    flare = pos_of("H2_FLARE", (cx, cy))
+    refo = pos_of("REFORMER", (hi[0] - 30, cy))
+    asu_mid = ((asu[0] + vap[0]) / 2, (asu[1] + vap[1]) / 2, 8.0)
+
+    keys = [
+        (0.0, (sx, sy, 0.0), d_sheet, 180.0, 90.0, f),
+        (2.5, (cx, cy, 0.0), d_model_top, 180.0, 90.0, f),
+        (6.0, tgt_w, d_wide, az_w, p_w, f),
+        (10.0, tgt_w, d_wide2, az_w2, p_w2, f),
+        (11.5, asu_mid, 150.0, 232.0, 31.0, 40.0),
+    ]
+    # follow the N2 line (11.5 to 16)
+    route = None
+    for rt in layout["routes"]:
+        if rt["stream"] == "n2_to_syngas_comp":
+            route = rt["points"]
+    if route is None:
+        route = [(asu[0], asu[1], 8.0), (cx, cy, 8.0)]
+    follow = [(12.5, 0.25, 205.0, 30.0), (13.8, 0.5, 215.0, 32.0), (15.0, 0.78, 225.0, 33.0)]
+    for t, frac, az, pit in follow:
+        p = route_point(route, frac)
+        keys.append((t, (p[0], p[1], 8.0), 150.0, az, pit, 40.0))
+    # flare and plant (16 to 21), then drift (21 to 24)
+    fl_tip = (flare[0], flare[1], by_node.get("H2_FLARE", {"size": [0, 0, 55]})["size"][2])
+    pts = [(flare[0], flare[1], 0.0), fl_tip, (refo[0], refo[1], 12.0), (cx, cy, 10.0)]
+    tgt_f = (0.6 * flare[0] + 0.4 * refo[0], 0.6 * flare[1] + 0.4 * refo[1], 22.0)
+    az_f, p_f = 200.0, 28.0
+    d_f = fit_distance(pts, tgt_f, az_f, p_f, 40.0, 0.88, 0.62)
+    keys.append((16.0, tgt_f, d_f, az_f, p_f, 40.0))
+    keys.append((21.0, (tgt_f[0] + 6, tgt_f[1], 22.0), d_f * 0.96, 192.0, 29.0, 40.0))
+    keys.append((24.0, (cx, cy, 12.0), d_wide * 0.95, 202.0, 40.0, 35.0))
+    az_e = 208.0
+    d_end = d_wide * 1.08
+    shift = 0.16 * d_end
+    keys.append((26.0, (cx + math.sin(math.radians(az_e)) * shift, cy + math.cos(math.radians(az_e)) * shift, 6.0),
+                 d_end, az_e, 46.0, 35.0))
+    return keys
+
+
+def camera_curve(keys):
+    """Return pose(t) -> (target, dist, az, pitch, focal) using monotone cubic interpolation."""
+    ts = [k[0] for k in keys]
+    ch = {
+        "x": pchip(ts, [k[1][0] for k in keys]), "y": pchip(ts, [k[1][1] for k in keys]),
+        "z": pchip(ts, [k[1][2] for k in keys]), "d": pchip(ts, [math.log(k[2]) for k in keys]),
+        "az": pchip(ts, [k[3] for k in keys]), "p": pchip(ts, [k[4] for k in keys]),
+        "f": pchip(ts, [k[5] for k in keys]),
+    }
+
+    def pose(t):
+        return ((ch["x"](t), ch["y"](t), ch["z"](t)), math.exp(ch["d"](t)), ch["az"](t), ch["p"](t), ch["f"](t))
+
+    return pose
+
+
+def sun_direction(true_north_deg):
+    """Unit vector toward the sun in the plant frame (x east, y north, z up)."""
+    az_plant = SUN_TRUE_AZIMUTH + true_north_deg
+    a = math.radians(az_plant)
+    el = math.radians(SUN_ELEVATION_DEG)
+    return (math.sin(a) * math.cos(el), math.cos(a) * math.cos(el), math.sin(el)), az_plant
+
+
+SUN_TRUE_AZIMUTH = 135.0
