@@ -1,0 +1,744 @@
+{
+  "version": 1,
+  "plant": {
+    "name": "INVISTA Victoria combined hydrogen / ammonia unit",
+    "location": "Victoria, Texas, USA",
+    "source": {
+      "document": "INVISTA S.a r.l. Greenhouse Gas PSD Permit Application, Combined Hydrogen/Ammonia Unit, prepared by Trinity Consultants, September 17, 2013 (US EPA Region 6 archive)",
+      "url": "https://archive.epa.gov/region6/6pd/air/pd-r/ghg/web/pdf/invista-ammonia-unit-app.pdf",
+      "pfd": {
+        "page": 22,
+        "image": "drawings/pfd_p22.png",
+        "title": "Process Flow Diagram (block diagram)"
+      },
+      "plot_plan": {
+        "page": 24,
+        "image": "drawings/plot_plan_p24.png",
+        "title": "Uhde (ThyssenKrupp) USAPL-PI-LD-00001 rev B, Concept Plot Plan Option B, scale 1:750, preliminary issue 2013"
+      }
+    },
+    "caveats": [
+      "Concept design from a 2013 permit application: the plant as built may differ.",
+      "The PFD is a block diagram: no instruments, no flow rates, no compositions.",
+      "Plot tags marked 'inferred' are guessed from the Uhde area numbering, not labelled on the drawing."
+    ]
+  },
+  "fluids": {
+    "air": "ambient air",
+    "o2": "oxygen product",
+    "n2": "nitrogen",
+    "natural_gas": "natural gas (feed or fuel)",
+    "fuel_gas": "off-gas burned as fuel (PSA off-gas, high BTU off-gas, ammonia loop fuel gas)",
+    "syngas": "reformed or shifted gas (H2, CO, CO2, CH4, H2O)",
+    "h2": "hydrogen",
+    "nh3_syngas": "ammonia synthesis gas (H2 + N2)",
+    "nh3": "ammonia",
+    "steam": "steam",
+    "water": "boiler feed water, condensate, demineralized or cooling water",
+    "power": "electrical power"
+  },
+  "nodes": [
+    {
+      "id": "ASU",
+      "label": "Air Separation Unit",
+      "kind": "air_separation_unit",
+      "plot": [
+        {
+          "tag": "ASU",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "COLD BOX",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "AIR INTAKE",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "O2",
+          "evidence": "labelled",
+          "note": "long horizontal storage vessel"
+        }
+      ]
+    },
+    {
+      "id": "N2_BACKUP",
+      "label": "N2 backup (liquid storage + vaporisers)",
+      "kind": "liquid_backup",
+      "plot": [
+        {
+          "tag": "VAPORISERS",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "N2",
+          "evidence": "labelled",
+          "note": "long horizontal storage vessel"
+        }
+      ],
+      "note": "not on the PFD; the plot plan shows an N2 storage vessel and VAPORISERS next to the ASU, the usual liquid nitrogen backup of an ASU"
+    },
+    {
+      "id": "DESULF",
+      "label": "Desulphurization",
+      "kind": "desulfurization",
+      "plot": [
+        {
+          "tag": "01R001",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "01R002A",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "01R002B",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "MIXING",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "MANIFOLD",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "NG COMPR",
+          "evidence": "labelled",
+          "note": "natural gas feed compressor, not drawn on the PFD"
+        }
+      ]
+    },
+    {
+      "id": "REFORMER",
+      "label": "Primary Reforming",
+      "kind": "steam_methane_reformer",
+      "plot": [
+        {
+          "tag": "03B001",
+          "evidence": "labelled",
+          "note": "STEAM REFORMER"
+        },
+        {
+          "tag": "03V901",
+          "evidence": "labelled",
+          "note": "reformer stack, coordinates in plot_reference"
+        },
+        {
+          "tag": "SCR",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "03K001",
+          "evidence": "inferred",
+          "note": "probably a flue gas fan"
+        },
+        {
+          "tag": "03K002",
+          "evidence": "inferred"
+        }
+      ]
+    },
+    {
+      "id": "CO_SHIFT",
+      "label": "CO Shift (HT & LT)",
+      "kind": "shift_reactor",
+      "plot": [
+        {
+          "tag": "CO CONVERSION",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "04R001",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "04R002",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "04F001",
+          "evidence": "labelled"
+        },
+        {
+          "tag": "04F002",
+          "evidence": "labelled"
+        }
+      ]
+    },
+    {
+      "id": "PSA",
+      "label": "PSA",
+      "kind": "psa",
+      "plot": [
+        {
+          "tag": "06U100",
+          "evidence": "labelled",
+          "note": "PSA, two rows of adsorbers"
+        }
+      ]
+    },
+    {
+      "id": "H2_FLARE",
+      "label": "H2 Flare",
+      "kind": "flare",
+      "plot": [
+        {
+          "tag": "06V801",
+          "evidence": "labelled",
+          "note": "coordinates in plot_reference"
+        }
+      ]
+    },
+    {
+      "id": "SYNGAS_COMP",
+      "label": "Synthesis Gas Compression",
+      "kind": "compressor",
+      "plot": [
+        {
+          "tag": "07K001",
+          "evidence": "inferred"
+        }
+      ]
+    },
+    {
+      "id": "NH3_SYNTH",
+      "label": "NH3 Synthesis",
+      "kind": "ammonia_synthesis",
+      "plot": [
+        {
+          "tag": "08R003",
+          "evidence": "inferred",
+          "note": "area 08 next to the start-up heater 08B001"
+        }
+      ]
+    },
+    {
+      "id": "NH3_STARTUP_HEATER",
+      "label": "NH3 Start-up Heater",
+      "kind": "fired_heater",
+      "plot": [
+        {
+          "tag": "08B001",
+          "evidence": "labelled",
+          "note": "coordinates in plot_reference"
+        }
+      ]
+    },
+    {
+      "id": "REFRIG",
+      "label": "Refrigeration",
+      "kind": "refrigeration",
+      "plot": [
+        {
+          "tag": "09K001",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "09E001",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "09D001",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "09P002A",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "09P002B",
+          "evidence": "inferred"
+        }
+      ]
+    },
+    {
+      "id": "NH3_RECOV",
+      "label": "NH3 Recovery",
+      "kind": "ammonia_recovery",
+      "plot": [
+        {
+          "tag": "10C001",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "10C002",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "10C003",
+          "evidence": "inferred"
+        }
+      ]
+    },
+    {
+      "id": "NH3_FLARE",
+      "label": "NH3 Flare",
+      "kind": "flare",
+      "plot": [
+        {
+          "tag": "06V802",
+          "evidence": "labelled",
+          "note": "coordinates in plot_reference"
+        }
+      ]
+    },
+    {
+      "id": "STEAM_TURB",
+      "label": "Steam turbines",
+      "kind": "steam_turbine",
+      "plot": []
+    },
+    {
+      "id": "BFW",
+      "label": "BFW unit",
+      "kind": "boiler_feed_water",
+      "plot": [
+        {
+          "tag": "82P001A",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "82P001B",
+          "evidence": "inferred"
+        },
+        {
+          "tag": "82D001",
+          "evidence": "inferred"
+        }
+      ]
+    },
+    {
+      "id": "POLISH",
+      "label": "Polishing Unit",
+      "kind": "water_treatment",
+      "plot": [
+        {
+          "tag": "DEMIN",
+          "evidence": "inferred",
+          "note": "labelled DEMIN on the plan"
+        }
+      ]
+    },
+    {
+      "id": "COOLING_WATER",
+      "label": "Cooling Water Unit",
+      "kind": "cooling_tower",
+      "plot": [
+        {
+          "tag": "COOLING TOWER",
+          "evidence": "labelled",
+          "note": "coordinates in plot_reference"
+        }
+      ]
+    },
+    {
+      "id": "IA_PA",
+      "label": "Instrument & Plant Air",
+      "kind": "air_compressor",
+      "plot": [
+        {
+          "tag": "IA/PA AIR COMP",
+          "evidence": "labelled"
+        }
+      ]
+    },
+    {
+      "id": "SUBSTATION",
+      "label": "Electrical Substation",
+      "kind": "electrical_substation",
+      "plot": [
+        {
+          "tag": "SUB STATION BLDG",
+          "evidence": "labelled"
+        }
+      ]
+    },
+    {
+      "id": "IN_AIR_ASU",
+      "label": "Ambient Air",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_AIR_IAPA",
+      "label": "Ambient Air",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_NG_FUEL",
+      "label": "NG fuel",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_HIGH_BTU_OFFGAS",
+      "label": "High BTU Offgas",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_NG_FEED",
+      "label": "NG Feed",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_RO_WATER_BFW",
+      "label": "RO Water & BFW",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_CONDENSATE",
+      "label": "Condensate",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_RIVER_WATER",
+      "label": "River Water",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "IN_POWER",
+      "label": "Electrical Power",
+      "kind": "boundary",
+      "direction": "in"
+    },
+    {
+      "id": "OUT_O2",
+      "label": "O2 Export to Site",
+      "kind": "boundary",
+      "direction": "out"
+    },
+    {
+      "id": "OUT_H2",
+      "label": "H2 Export to Site",
+      "kind": "boundary",
+      "direction": "out"
+    },
+    {
+      "id": "OUT_NH3",
+      "label": "NH3 Export to Storage",
+      "kind": "boundary",
+      "direction": "out"
+    },
+    {
+      "id": "OUT_STEAM",
+      "label": "Export 550 SH & 35 Sat Steam",
+      "kind": "boundary",
+      "direction": "out"
+    }
+  ],
+  "streams": [
+    {
+      "id": "air_to_asu",
+      "from": "IN_AIR_ASU",
+      "to": "ASU",
+      "fluid": "air",
+      "evidence": "pfd"
+    },
+    {
+      "id": "o2_export",
+      "from": "ASU",
+      "to": "OUT_O2",
+      "fluid": "o2",
+      "label": "O2",
+      "evidence": "pfd"
+    },
+    {
+      "id": "n2_to_syngas_comp",
+      "from": "ASU",
+      "to": "SYNGAS_COMP",
+      "fluid": "n2",
+      "label": "N2",
+      "evidence": "pfd"
+    },
+    {
+      "id": "n2_backup",
+      "from": "N2_BACKUP",
+      "to": "SYNGAS_COMP",
+      "fluid": "n2",
+      "evidence": "plot",
+      "note": "backup nitrogen from liquid storage through the vaporisers; inferred from the plot plan, not drawn on the PFD"
+    },
+    {
+      "id": "ng_feed",
+      "from": "IN_NG_FEED",
+      "to": "DESULF",
+      "fluid": "natural_gas",
+      "evidence": "pfd"
+    },
+    {
+      "id": "desulf_to_reformer",
+      "from": "DESULF",
+      "to": "REFORMER",
+      "fluid": "natural_gas",
+      "evidence": "pfd"
+    },
+    {
+      "id": "ng_fuel",
+      "from": "IN_NG_FUEL",
+      "to": "REFORMER",
+      "fluid": "natural_gas",
+      "role": "fuel",
+      "evidence": "pfd"
+    },
+    {
+      "id": "high_btu_offgas",
+      "from": "IN_HIGH_BTU_OFFGAS",
+      "to": "REFORMER",
+      "fluid": "fuel_gas",
+      "role": "fuel",
+      "evidence": "pfd",
+      "note": "joins the NG fuel line on the PFD"
+    },
+    {
+      "id": "reformed_gas",
+      "from": "REFORMER",
+      "to": "CO_SHIFT",
+      "fluid": "syngas",
+      "evidence": "pfd"
+    },
+    {
+      "id": "shifted_gas",
+      "from": "CO_SHIFT",
+      "to": "PSA",
+      "fluid": "syngas",
+      "evidence": "pfd"
+    },
+    {
+      "id": "h2_export",
+      "from": "PSA",
+      "to": "OUT_H2",
+      "fluid": "h2",
+      "evidence": "pfd"
+    },
+    {
+      "id": "psa_offgas",
+      "from": "PSA",
+      "to": "REFORMER",
+      "fluid": "fuel_gas",
+      "role": "fuel",
+      "label": "PSA Offgas",
+      "evidence": "pfd"
+    },
+    {
+      "id": "h2_spillback",
+      "from": "PSA",
+      "to": "REFORMER",
+      "fluid": "h2",
+      "label": "H2 spillback",
+      "evidence": "pfd",
+      "note": "taken from the H2 header after the PSA"
+    },
+    {
+      "id": "h2_to_syngas_comp",
+      "from": "PSA",
+      "to": "SYNGAS_COMP",
+      "fluid": "h2",
+      "evidence": "pfd",
+      "note": "taken from the H2 header after the PSA"
+    },
+    {
+      "id": "h2_to_flare",
+      "from": "PSA",
+      "to": "H2_FLARE",
+      "fluid": "h2",
+      "evidence": "text",
+      "note": "not drawn on the PFD; application p.2: the hydrogen flare may flare H2 during product demand changes or when the system is not balanced"
+    },
+    {
+      "id": "nh3_syngas",
+      "from": "SYNGAS_COMP",
+      "to": "NH3_SYNTH",
+      "fluid": "nh3_syngas",
+      "evidence": "pfd"
+    },
+    {
+      "id": "startup_heat",
+      "from": "NH3_STARTUP_HEATER",
+      "to": "NH3_SYNTH",
+      "fluid": "nh3_syngas",
+      "role": "startup",
+      "evidence": "text",
+      "note": "not drawn on the PFD; application p.1: natural gas fired heater used to start up the ammonia converter"
+    },
+    {
+      "id": "nh3_to_refrig",
+      "from": "NH3_SYNTH",
+      "to": "REFRIG",
+      "fluid": "nh3",
+      "evidence": "pfd"
+    },
+    {
+      "id": "refrig_to_nh3",
+      "from": "REFRIG",
+      "to": "NH3_SYNTH",
+      "fluid": "nh3",
+      "evidence": "pfd"
+    },
+    {
+      "id": "nh3_export",
+      "from": "REFRIG",
+      "to": "OUT_NH3",
+      "fluid": "nh3",
+      "evidence": "pfd"
+    },
+    {
+      "id": "nh3_to_recovery",
+      "from": "NH3_SYNTH",
+      "to": "NH3_RECOV",
+      "fluid": "nh3",
+      "evidence": "pfd",
+      "note": "fluid not labelled on the PFD (probably loop purge gas)"
+    },
+    {
+      "id": "recovery_to_nh3",
+      "from": "NH3_RECOV",
+      "to": "NH3_SYNTH",
+      "fluid": "nh3",
+      "evidence": "pfd",
+      "note": "fluid not labelled on the PFD"
+    },
+    {
+      "id": "nh3_fuel_gas",
+      "from": "NH3_SYNTH",
+      "to": "REFORMER",
+      "fluid": "fuel_gas",
+      "role": "fuel",
+      "label": "NH3 Fuel gas",
+      "evidence": "pfd"
+    },
+    {
+      "id": "nh3_synth_to_reformer",
+      "from": "NH3_SYNTH",
+      "to": "REFORMER",
+      "fluid": "steam",
+      "evidence": "pfd",
+      "note": "unlabelled line on the PFD; fluid inferred (synthesis loop waste heat steam)"
+    },
+    {
+      "id": "nh3_to_flare",
+      "from": "NH3_SYNTH",
+      "to": "NH3_FLARE",
+      "fluid": "nh3",
+      "evidence": "text",
+      "note": "not drawn on the PFD; inferred from the ammonia flare description"
+    },
+    {
+      "id": "reformer_steam",
+      "from": "REFORMER",
+      "to": "STEAM_TURB",
+      "fluid": "steam",
+      "evidence": "pfd",
+      "note": "unlabelled line on the PFD; fluid inferred from the destination"
+    },
+    {
+      "id": "steam_export",
+      "from": "STEAM_TURB",
+      "to": "OUT_STEAM",
+      "fluid": "steam",
+      "evidence": "pfd"
+    },
+    {
+      "id": "bfw_to_reformer",
+      "from": "BFW",
+      "to": "REFORMER",
+      "fluid": "water",
+      "evidence": "pfd"
+    },
+    {
+      "id": "bfw_to_nh3_synth",
+      "from": "BFW",
+      "to": "NH3_SYNTH",
+      "fluid": "water",
+      "evidence": "pfd"
+    },
+    {
+      "id": "polish_to_bfw",
+      "from": "POLISH",
+      "to": "BFW",
+      "fluid": "water",
+      "evidence": "pfd"
+    },
+    {
+      "id": "ro_water",
+      "from": "IN_RO_WATER_BFW",
+      "to": "POLISH",
+      "fluid": "water",
+      "evidence": "pfd"
+    },
+    {
+      "id": "condensate",
+      "from": "IN_CONDENSATE",
+      "to": "POLISH",
+      "fluid": "water",
+      "label": "Condensate",
+      "evidence": "pfd"
+    },
+    {
+      "id": "river_water",
+      "from": "IN_RIVER_WATER",
+      "to": "COOLING_WATER",
+      "fluid": "water",
+      "evidence": "pfd"
+    },
+    {
+      "id": "air_to_iapa",
+      "from": "IN_AIR_IAPA",
+      "to": "IA_PA",
+      "fluid": "air",
+      "evidence": "pfd"
+    },
+    {
+      "id": "power_in",
+      "from": "IN_POWER",
+      "to": "SUBSTATION",
+      "fluid": "power",
+      "evidence": "pfd"
+    }
+  ],
+  "plot_reference": {
+    "units": "ft",
+    "datum": "plant datum point on the existing pipe rack to the south east of the plant (labelled PLANT DATUM POINT)",
+    "axes": "northing toward plant north (up on the drawing), westing toward the west (left on the drawing)",
+    "points": [
+      {
+        "tag": "03V901",
+        "node": "REFORMER",
+        "northing": 222,
+        "westing": 404
+      },
+      {
+        "tag": "08B001",
+        "node": "NH3_STARTUP_HEATER",
+        "northing": 115,
+        "westing": 613
+      },
+      {
+        "tag": "06V801",
+        "node": "H2_FLARE",
+        "northing": 23,
+        "westing": 471
+      },
+      {
+        "tag": "06V802",
+        "node": "NH3_FLARE",
+        "northing": 33,
+        "westing": 760
+      },
+      {
+        "tag": "COOLING TOWER",
+        "node": "COOLING_WATER",
+        "northing": 267,
+        "westing": 1024
+      }
+    ]
+  }
+}

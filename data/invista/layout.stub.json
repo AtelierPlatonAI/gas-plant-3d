@@ -1,0 +1,571 @@
+{
+ "version": 1,
+ "frame": {
+  "units": "m",
+  "origin": "PLANT DATUM POINT",
+  "x": "plant east",
+  "y": "plant north",
+  "true_north_deg": 38.0
+ },
+ "ground": {
+  "image": "drawings/plot_plan_p24.png",
+  "pixel_to_world": [
+   [
+    0.22,
+    0,
+    -500
+   ],
+   [
+    0,
+    -0.22,
+    300
+   ]
+  ],
+  "residual_m": 99,
+  "image_corners_world": [
+   [
+    -500,
+    300
+   ],
+   [
+    249.1,
+    300
+   ],
+   [
+    249.1,
+    -185.3
+   ],
+   [
+    -500,
+    -185.3
+   ]
+  ],
+  "model_extent": {
+   "min": [
+    -345,
+    -15
+   ],
+   "max": [
+    25,
+    100
+   ]
+  }
+ },
+ "site": {
+  "roads": [
+   {
+    "id": "road_1",
+    "polyline": [
+     [
+      -345,
+      95
+     ],
+     [
+      25,
+      95
+     ]
+    ],
+    "width": 7.0,
+    "name": "SECOND STREET"
+   }
+  ],
+  "rail": [
+   {
+    "id": "rail_1",
+    "polyline": [
+     [
+      -345,
+      -12
+     ],
+     [
+      25,
+      -12
+     ]
+    ],
+    "tracks": 3
+   }
+  ],
+  "pads": [
+   {
+    "id": "pad_main",
+    "polygon": [
+     [
+      -340,
+      0
+     ],
+     [
+      20,
+      0
+     ],
+     [
+      20,
+      90
+     ],
+     [
+      -340,
+      90
+     ]
+    ],
+    "kind": "concrete"
+   }
+  ],
+  "pipe_rack": [
+   {
+    "id": "rack_main",
+    "polyline": [
+     [
+      -330,
+      50
+     ],
+     [
+      10,
+      50
+     ]
+    ],
+    "width": 8.0,
+    "levels": [
+     6.0,
+     9.0
+    ]
+   }
+  ],
+  "fences": [],
+  "battery_limit": {
+   "point": [
+    5,
+    45
+   ],
+   "label": "B.L."
+  }
+ },
+ "objects": [
+  {
+   "id": "ASU_COLDBOX",
+   "node": "ASU",
+   "tag": "COLD BOX",
+   "label_fr": "Séparation d'air",
+   "shape": "coldbox",
+   "center": [
+    -292,
+    14
+   ],
+   "size": [
+    8,
+    8,
+    45
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "ASU_MAIN",
+   "node": "ASU",
+   "tag": "ASU",
+   "label_fr": "Séparation d'air",
+   "shape": "building",
+   "center": [
+    -280,
+    24
+   ],
+   "size": [
+    40,
+    22,
+    15
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 3,
+   "params": {}
+  },
+  {
+   "id": "N2B_VAPORISERS",
+   "node": "N2_BACKUP",
+   "tag": "VAPORISERS",
+   "label_fr": "Secours azote",
+   "shape": "vaporiser",
+   "center": [
+    -283,
+    40
+   ],
+   "size": [
+    14,
+    5,
+    9
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "N2B_N2",
+   "node": "N2_BACKUP",
+   "tag": "N2",
+   "label_fr": "Stockage azote",
+   "shape": "vessel_h",
+   "center": [
+    -322,
+    25
+   ],
+   "size": [
+    30,
+    4,
+    4
+   ],
+   "rotation_deg": 90,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 3,
+   "params": {}
+  },
+  {
+   "id": "REF_03B001",
+   "node": "REFORMER",
+   "tag": "03B001",
+   "label_fr": "Reformeur",
+   "shape": "reformer",
+   "center": [
+    -25,
+    68
+   ],
+   "size": [
+    22,
+    16,
+    22
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "REF_03V901",
+   "node": "REFORMER",
+   "tag": "03V901",
+   "label_fr": "Cheminée",
+   "shape": "stack",
+   "center": [
+    -123.1,
+    67.7
+   ],
+   "size": [
+    5,
+    5,
+    50
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 2,
+   "params": {}
+  },
+  {
+   "id": "PSA_06U100",
+   "node": "PSA",
+   "tag": "06U100",
+   "label_fr": "PSA",
+   "shape": "vessel_v",
+   "center": [
+    -135,
+    40
+   ],
+   "size": [
+    3.5,
+    3.5,
+    9
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "FLR_06V801",
+   "node": "H2_FLARE",
+   "tag": "06V801",
+   "label_fr": "Torchère H₂",
+   "shape": "flare",
+   "center": [
+    -143.6,
+    7.0
+   ],
+   "size": [
+    3,
+    3,
+    55
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "FLR_06V802",
+   "node": "NH3_FLARE",
+   "tag": "06V802",
+   "label_fr": "Torchère NH₃",
+   "shape": "flare",
+   "center": [
+    -231.6,
+    10.1
+   ],
+   "size": [
+    3,
+    3,
+    45
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "NH3_08B001",
+   "node": "NH3_STARTUP_HEATER",
+   "tag": "08B001",
+   "label_fr": "Réchauffeur de démarrage",
+   "shape": "fired_heater",
+   "center": [
+    -186.8,
+    35.1
+   ],
+   "size": [
+    4,
+    4,
+    18
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "NH3_08R003",
+   "node": "NH3_SYNTH",
+   "tag": "08R003",
+   "label_fr": "Synthèse d'ammoniac",
+   "shape": "vessel_v",
+   "center": [
+    -200,
+    36
+   ],
+   "size": [
+    3.5,
+    3.5,
+    22
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "inferred",
+   "label_priority": 1,
+   "params": {}
+  },
+  {
+   "id": "CW_TOWER",
+   "node": "COOLING_WATER",
+   "tag": "COOLING TOWER",
+   "label_fr": "Tour de refroidissement",
+   "shape": "cooling_tower",
+   "center": [
+    -312.1,
+    81.4
+   ],
+   "size": [
+    48,
+    16,
+    14
+   ],
+   "rotation_deg": 0.0,
+   "elevation": 0.0,
+   "evidence": "labelled",
+   "label_priority": 1,
+   "params": {
+    "cells": 4
+   }
+  }
+ ],
+ "anchors": {
+  "ASU": {
+   "object": "ASU_COLDBOX",
+   "point": [
+    -292,
+    14,
+    6
+   ]
+  },
+  "REFORMER": {
+   "object": "REF_03B001",
+   "point": [
+    -25,
+    68,
+    6
+   ]
+  },
+  "PSA": {
+   "object": "PSA_06U100",
+   "point": [
+    -135,
+    40,
+    6
+   ]
+  },
+  "N2_BACKUP": {
+   "object": "N2B_VAPORISERS",
+   "point": [
+    -283,
+    40,
+    6
+   ]
+  },
+  "NH3_SYNTH": {
+   "object": "NH3_08R003",
+   "point": [
+    -200,
+    36,
+    6
+   ]
+  }
+ },
+ "routes": [
+  {
+   "stream": "n2_to_syngas_comp",
+   "fluid": "n2",
+   "points": [
+    [
+     -292,
+     14,
+     6
+    ],
+    [
+     -292,
+     50,
+     6
+    ],
+    [
+     -200,
+     50,
+     6
+    ],
+    [
+     -200,
+     36,
+     6
+    ]
+   ],
+   "diameter": 0.4
+  },
+  {
+   "stream": "n2_backup",
+   "fluid": "n2",
+   "points": [
+    [
+     -283,
+     40,
+     6.6
+    ],
+    [
+     -283,
+     51,
+     6.6
+    ],
+    [
+     -201,
+     51,
+     6.6
+    ],
+    [
+     -201,
+     36,
+     6.6
+    ]
+   ],
+   "diameter": 0.3
+  },
+  {
+   "stream": "h2_to_syngas_comp",
+   "fluid": "h2",
+   "points": [
+    [
+     -135,
+     40,
+     9
+    ],
+    [
+     -135,
+     50,
+     9
+    ],
+    [
+     -200,
+     50,
+     9
+    ],
+    [
+     -200,
+     36,
+     9
+    ]
+   ],
+   "diameter": 0.4
+  },
+  {
+   "stream": "h2_to_flare",
+   "fluid": "h2",
+   "points": [
+    [
+     -135,
+     40,
+     9.6
+    ],
+    [
+     -143.6,
+     40,
+     9.6
+    ],
+    [
+     -143.6,
+     7.0,
+     9.6
+    ]
+   ],
+   "diameter": 0.5
+  },
+  {
+   "stream": "reformed_gas",
+   "fluid": "syngas",
+   "points": [
+    [
+     -25,
+     68,
+     6
+    ],
+    [
+     -25,
+     50,
+     6
+    ],
+    [
+     -135,
+     50,
+     6
+    ],
+    [
+     -135,
+     40,
+     6
+    ]
+   ],
+   "diameter": 0.6
+  }
+ ]
+}
