@@ -172,14 +172,20 @@ Ids are the glue: node ids and stream ids come from `graph.json` and never chang
              "home_phone": {"position": [x, y, z], "target": [x, y, z]}},
   "sun": {"direction": [x, y, z], "elevation_deg": 42, "azimuth_deg": 0},
   "bounds": {"min": [x, y, z], "max": [x, y, z]},
-  "nodes": {"<node id>": {"label_fr": "", "description_fr": "", "objects": ["eq_..."], "label_anchor": [x, y, z]}},
-  "streams": {"<stream id>": {"node": "pipe_<stream id>", "fluid": "", "color": "#rrggbb", "from": "", "to": ""}},
+  "nodes": {"<node id>": {"label_fr": "", "description_fr": "", "objects": ["eq_..."], "label_anchor": [x, y, z],
+                          "tag": "", "evidence": "labelled|inferred", "label_priority": 1}},
+  "streams": {"<stream id>": {"node": "pipe_<stream id>", "fluid": "", "color": "#rrggbb", "from": "", "to": "",
+                              "length_m": 0.0, "diameter_m": 0.0}},
   "flames": {"H2_FLARE": [x, y, z], "NH3_FLARE": [x, y, z]},
   "fogs": [[x, y, z]],
   "plumes": [[x, y, z]],
   "credits_fr": ["..."]
 }
 ```
+
+- `sun.direction`: unit vector pointing from the scene toward the sun (y > 0).
+- `nodes.*.tag`, `evidence`, `label_priority`: copied from the node's priority 1 object in `layout.json`.
+- `streams.*.length_m`: length of the route polyline; `diameter_m`: the rendered pipe diameter.
 
 ## 5. Video timeline (sim time to video time)
 
