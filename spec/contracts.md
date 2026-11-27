@@ -187,6 +187,21 @@ Ids are the glue: node ids and stream ids come from `graph.json` and never chang
 - `nodes.*.tag`, `evidence`, `label_priority`: copied from the node's priority 1 object in `layout.json`.
 - `streams.*.length_m`: length of the route polyline; `diameter_m`: the rendered pipe diameter.
 
+## 4b. Slowed flow fronts (video and web)
+
+- `scenario.json` streams also carry `phase` (`gas` or `liquid`) and `density_kg_m3` (design point).
+- `layout.py` sizes each pipe from its design flow: diameter = sqrt(4 Q / (pi v)), with Q = design mass flow /
+  density and v = 20 m/s for gas, 30 m/s for steam, 2 m/s for liquid; clamp 0.1 to 1.2 m. It reads
+  `scenario.json` for this.
+- Real velocity at time t: v(t) = mass flow(t) / (density x pipe area).
+- A colour front travels along the pipe at v(t) / K in simulation time, with **K = 4** everywhere (video
+  and web). In the video, where one second shows 60 to 130 simulated seconds, a gas front crosses
+  300 m in about one second, a liquid one about ten times slower.
+- Start-up fill (video 6 to 10 s): utilities (water, steam, air to IA/PA) are already full; the other
+  streams fill in process order with the same rule.
+- The web Sources panel says: « Les fronts de couleur sont ralentis 4 fois par rapport à la vitesse réelle
+  du fluide calculée par la simulation. »
+
 ## 5. Video timeline (sim time to video time)
 
 The video maps simulation time to video time with these keys (linear between keys):
