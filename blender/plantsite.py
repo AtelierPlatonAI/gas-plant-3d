@@ -222,7 +222,7 @@ def make_pipe_supports(coll, routes, racks, spacing=9.0, max_count=1500):
     b = MB()
     count = 0
     for rt in routes:
-        r = visual_diameter(rt["diameter"]) / 2.0
+        r = visual_diameter(rt["diameter"], rt["stream"]) / 2.0
         pts = [Vector(p) for p in rt["points"]]
         for p, q in zip(pts[:-1], pts[1:]):
             d = q - p

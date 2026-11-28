@@ -3,6 +3,7 @@
 Usage:
   blender -b out/invista.blend -P blender/render_frames.py -- --out out/raw --times 1,4,8      (stills by time)
   blender -b out/invista.blend -P blender/render_frames.py -- --out out/raw --range 0 779      (frame range)
+  --step 3 renders every 3rd frame of the range (low resolution flipbook: --percent 25 --samples 4).
 Files are named raw_<frame:04d>.png (frame = round(time * 30)). Existing files are skipped with --skip-existing.
 """
 
@@ -24,6 +25,7 @@ def main():
     ap.add_argument("--range", nargs=2, type=int, default=None)
     ap.add_argument("--samples", type=int, default=20)
     ap.add_argument("--percent", type=int, default=100)
+    ap.add_argument("--step", type=int, default=1, help="render every n-th frame of --range (flipbook)")
     ap.add_argument("--skip-existing", action="store_true")
     ap.add_argument("--exec", default="", help="python snippet run before rendering (development)")
     args = ap.parse_args(argv)
@@ -38,7 +40,7 @@ def main():
         frames = [int(round(float(t) * FPS)) for t in args.times.split(",")]
     else:
         a, b = args.range
-        frames = list(range(a, b + 1))
+        frames = list(range(a, b + 1, args.step))
     t_all = time.time()
     n = 0
     for fr in frames:

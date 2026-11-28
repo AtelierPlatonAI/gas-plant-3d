@@ -5,7 +5,7 @@ Shared by build_scene.py (camera), project_labels.py and compose.py (text). Pure
 
 import math
 
-from common import (FPS, N_FRAMES, SUN_ELEVATION_DEG, Scenario, clamp, interp, sim_of_video, video_of_sim)
+from common import (CUT, FPS, N_FRAMES, SUN_ELEVATION_DEG, Scenario, clamp, interp, sim_of_video, video_of_sim)
 
 SENSOR_W = 36.0
 ASPECT = 2700.0 / 2160.0  # height / width
@@ -63,16 +63,44 @@ NODE_DESCRIPTIONS = {
 }
 
 # Label windows (video seconds): node ids, shown while in frame, at most 4 at a time
-LABEL_WINDOWS = [
+LABEL_WINDOWS_V1 = [
     (6.8, 10.6, ["ASU", "REFORMER", "NH3_SYNTH", "PSA"]),
     (10.6, 16.3, ["ASU", "N2_BACKUP", "SYNGAS_COMP"]),
     (16.3, 24.0, ["H2_FLARE", "PSA", "REFORMER"]),
 ]
+# v2: the follow shots label the units the front is about to reach (times follow the timeline keys of common.py)
+LABEL_WINDOWS_V2 = [
+    (5.3, 7.5, ["DESULF"]),
+    (6.3, 8.7, ["REFORMER"]),
+    (7.7, 10.0, ["CO_SHIFT"]),
+    (8.9, 11.0, ["PSA"]),
+    (10.8, 12.6, ["SYNGAS_COMP"]),
+    (11.4, 12.9, ["NH3_SYNTH"]),
+    (14.9, 17.3, ["ASU"]),
+    (15.4, 18.9, ["N2_BACKUP"]),
+    (17.2, 20.1, ["SYNGAS_COMP"]),
+    (20.3, 22.4, ["PSA"]),
+    (21.2, 25.0, ["H2_FLARE"]),
+    (30.9, 34.1, ["H2_FLARE", "REFORMER", "ASU"]),
+]
+LABEL_WINDOWS = LABEL_WINDOWS_V2 if CUT == "v2" else LABEL_WINDOWS_V1
 LABEL_FADE = 0.35
+
+# v2 captions
+CAPTION_V2_NG = "Le gaz naturel entre dans le reformeur"
+CAPTION_V2_H2 = "Il en sort de l’hydrogène"
+CAPTION_V2_SYN = "Hydrogène + azote → ammoniac"
+CAPTION_V2_NORMAL = "Marche normale\u00a0: environ 1\u00a0000\u00a0t d’ammoniac par jour"
+CAPTION_V2_DRAIN = "L’azote se vide"
+CAPTION_V2_BACKUP = "Le secours prend le relais, à 60\u00a0%"
+CAPTION_V2_TONS = "Jusqu’à 4 tonnes d’hydrogène par heure"
+CAPTION_V2_RAMP = "On baisse le reformeur\u00a0: la torchère s’éteint au bout de 19 minutes"
 
 
 def captions(scen):
     """List of dicts {start, end, text, small}. Times follow the events when the scenario has them."""
+    if CUT == "v2":
+        return captions_v2(scen)
     t_trip = scen.event_video_time("asu_trip", 11.5) if scen else 11.5
     caps = [
         {"start": 0.0, "end": 2.5, "text": CAPTION_INTRO[0], "small": CAPTION_INTRO[1]},
@@ -85,10 +113,36 @@ def captions(scen):
     return caps
 
 
+def captions_v2(scen):
+    """v2 captions. The times of the follow shots come from the front arrivals of the timeline (common.py):
+    the gas front enters the reformer at sim 38 s (7.3 s), leaves the PSA at 70 s (9.9 s), reaches the
+    synthesis loop at 102 s (12.5 s)."""
+    t_trip = scen.event_video_time("asu_trip", 15.1) if scen else 15.1
+    t_backup = scen.event_video_time("backup_start", 18.2) if scen else 18.2
+    return [
+        {"start": 0.0, "end": 2.5, "text": CAPTION_INTRO[0], "small": CAPTION_INTRO[1]},
+        {"start": 4.7, "end": 7.3, "text": CAPTION_V2_NG},
+        {"start": 7.3, "end": 9.9, "text": CAPTION_V2_H2},
+        {"start": 9.9, "end": 12.5, "text": CAPTION_V2_SYN},
+        {"start": 12.5, "end": t_trip - 0.2, "text": CAPTION_V2_NORMAL},
+        {"start": t_trip - 0.2, "end": t_trip + 0.9, "text": CAPTION_TRIP},
+        {"start": t_trip + 0.9, "end": t_backup, "text": CAPTION_V2_DRAIN},
+        {"start": t_backup, "end": 20.3, "text": CAPTION_V2_BACKUP},
+        {"start": 20.3, "end": 25.3, "text": CAPTION_FLARE},
+        {"start": 25.3, "end": 30.3, "text": CAPTION_V2_TONS},
+        {"start": 30.3, "end": 34.3, "text": CAPTION_V2_RAMP},
+    ]
+
+
 CAPTION_FADE = 0.3
-CHART_START = 10.0
-CHART_FADE_OUT = (23.6, 24.2)
-END_CARD = (24.0, 26.0)
+if CUT == "v2":
+    CHART_START = 12.5
+    CHART_FADE_OUT = (34.0, 34.6)
+    END_CARD = (34.3, 36.3)
+else:
+    CHART_START = 10.0
+    CHART_FADE_OUT = (23.6, 24.2)
+    END_CARD = (24.0, 26.0)
 
 # ----------------------------------------------------------------------------
 # Camera
@@ -199,7 +253,15 @@ def route_point(points, frac):
     return tuple(points[-1])
 
 
-def camera_keys(layout):
+def camera_keys(layout, graph=None, scen=None):
+    """Camera keys of the selected cut (GP3D_CUT). v2 needs the graph and the scenario (colour fronts)."""
+    if CUT == "v2":
+        import story_v2
+        return story_v2.camera_keys_v2(layout, graph, scen)
+    return camera_keys_v1(layout)
+
+
+def camera_keys_v1(layout):
     """Return a list of (t, target(3), dist, az, pitch, focal, shift_y) following the storyboard.
     Low shots (pitch 24 to 30 degrees) show the horizon and the sky in the upper part of the frame."""
     g = layout["ground"]

@@ -7,6 +7,7 @@ yellow rails and ladders only on columns and structures.
 
 import math
 
+from common import CUT
 from mesh_builder import MB, T, RZ, RX, RY, S, between, p_box, p_cyl, p_lathe, p_vessel, p_star, p_torus, p_tube
 
 
@@ -249,7 +250,89 @@ def shape_duct(b, sx, sy, h, elev, params):
     b.box((sx * 0.2, 0, h + 0.1), (1.2, 1.2, 0.2), "steel", 0.03)
 
 
+def flare_tip_layout(sx, sy, h):
+    """Geometry of the v2 flare tip shared by the shape and the flame effect (local frame, z = 0 at the base):
+    stack radius, platform height, pilot burners (x, y, z of the nozzle tip)."""
+    d = min(sx, sy)
+    rs = clampf(d * 0.28, 0.45, 1.1)
+    hd = h - 6.0
+    pilots = []
+    for a in (30.0, 150.0, 270.0):
+        r = 1.5 * rs
+        pilots.append((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), h + 0.2))
+    return {"rs": rs, "hd": hd, "pilots": pilots}
+
+
+def shape_flare_v2(b, sx, sy, h, elev, params):
+    """Derrick and stack seen from 20 to 35 m: lattice up to 6 m under the tip, caged ladder along one leg, top
+    platform with handrail, windshield ring around a short tip cylinder, three pilot tubes."""
+    lay = flare_tip_layout(sx, sy, h)
+    rs, hd = lay["rs"], lay["hd"]
+    r0 = clampf(0.8 * h * 0.1, 2.5, 7.0)
+    r1 = 0.9
+    ang = [math.radians(90), math.radians(210), math.radians(330)]
+    nb = max(3, int(round(hd / 6.0)))
+    zs = [hd * i / nb for i in range(nb + 1)]
+
+    def rad(z):
+        return r0 + (r1 - r0) * z / hd
+
+    def pt(k, z):
+        r = rad(z)
+        return (r * math.cos(ang[k]), r * math.sin(ang[k]), z)
+
+    for i in range(nb):
+        mat = "red" if i % 2 == 0 else "white"
+        for k in range(3):
+            b.rod(pt(k, zs[i]), pt(k, zs[i + 1]), 0.2, mat, seg=8)
+            k2 = (k + 1) % 3
+            b.rod(pt(k, zs[i + 1]), pt(k2, zs[i + 1]), 0.12, mat, seg=6)
+            b.rod(pt(k, zs[i]), pt(k2, zs[i + 1]), 0.1, mat, seg=6)
+    for k in range(3):
+        x, y, _ = pt(k, 0)
+        b.box((x, y, 0.4), (1.6, 1.6, 0.8), "concrete", 0.06)
+    # caged ladder along the leg k = 1: rails and rungs parallel to the leg, hoops every few metres
+    k = 1
+    out = (math.cos(ang[k]), math.sin(ang[k]))
+    tang = (-math.sin(ang[k]), math.cos(ang[k]))
+
+    def lad(z, s):
+        r = rad(z) + 0.45
+        return (r * out[0] + s * 0.26 * tang[0], r * out[1] + s * 0.26 * tang[1], z)
+
+    z_top = hd - 0.1
+    for s_ in (-1, 1):
+        b.rod(lad(0.8, s_), lad(z_top, s_), 0.04, "yellow", seg=5)
+    z = 1.2
+    while z < z_top:
+        b.rod(lad(z, -1), lad(z, 1), 0.022, "yellow", seg=4)
+        z += 0.5
+    z = 3.0
+    while z < z_top - 1.0:
+        c = lad(z, 0)
+        b.add(p_torus(0.5, 0.025, 14, 4), "yellow", T(c[0], c[1], c[2]))
+        z += 2.4
+    # stack: tapered shaft, short tip cylinder with a rim, windshield ring, pilot tubes
+    b.add(p_lathe([(0, 0.8), (rs, 0.8), (rs * 0.9, h - 2.0), (0, h - 2.0)], 24), "steel")
+    b.add(p_lathe([(rs * 0.9, h - 2.0), (rs * 1.2, h - 1.5), (rs * 1.2, h - 0.35), (rs * 1.0, h - 0.35)], 24), "burner")
+    b.add(p_tube(rs * 0.92, rs * 1.22, 0.3, 24), "burner", T(0, 0, h - 0.3))
+    b.add(p_lathe([(rs * 1.2, h - 1.6), (rs * 1.85, h - 1.15), (rs * 1.85, h - 0.55), (rs * 2.15, h - 0.25),
+                   (rs * 2.15, h - 0.2), (rs * 1.78, h - 0.5), (rs * 1.78, h - 1.1)], 28), "steel")
+    for (px, py, pz) in lay["pilots"]:
+        b.rod((px, py, hd + 0.9), (px, py, pz - 0.25), 0.05, "steel", seg=6)
+        b.rod((px, py, pz - 0.3), (px, py, pz), 0.09, "burner", seg=8)
+    # top platform with handrail, spokes from the derrick top to the stack
+    ring_platform(b, rs + 0.1, hd - 0.1, 1.4, n_posts=12)
+    for k in range(3):
+        x, y, z = pt(k, hd)
+        b.rod((x, y, z), (rs * 0.9 * math.cos(ang[k]), rs * 0.9 * math.sin(ang[k]), z + 0.6), 0.1, "steel", seg=6)
+    # an intermediate service platform, two thirds up
+    ring_platform(b, rs + 0.1, hd * 0.66, 0.9, n_posts=8)
+
+
 def shape_flare(b, sx, sy, h, elev, params):
+    if CUT == "v2":
+        return shape_flare_v2(b, sx, sy, h, elev, params)
     d = min(sx, sy)
     hd = 0.8 * h
     r0 = clampf(hd * 0.1, 2.5, 7.0)

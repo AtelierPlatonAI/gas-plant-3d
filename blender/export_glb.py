@@ -168,7 +168,7 @@ def main():
             fogs.append(p)
         elif ob.name.startswith("plume_"):
             plumes.append(p)
-    keys = ST.camera_keys(layout)
+    keys = ST.camera_keys_v1(layout)
     k6 = next(k for k in keys if abs(k[0] - 6.0) < 1e-6)
     tgt, dist, az, pitch, focal = k6[1], k6[2], k6[3], k6[4], k6[5]
     pos_phone = ST.cam_position(tgt, dist, az, pitch)

@@ -9,7 +9,9 @@ Paths are arguments: swap the stubs for the real files without changing the code
 
 import argparse
 import math
+import os
 import sys
+import zlib
 from pathlib import Path
 
 import bpy
@@ -21,12 +23,13 @@ sys.path.insert(0, str(HERE))
 import animutil as AU  # noqa: E402
 import context as CTX  # noqa: E402
 import effects as FX  # noqa: E402
+import fronts as FR  # noqa: E402
 import materials as M  # noqa: E402
 import pipes as PP  # noqa: E402
 import plantsite as SITE  # noqa: E402
 import story as ST  # noqa: E402
-from common import (FPS, MASTER_H, MASTER_W, N_FRAMES, Scenario, clamp, ease_out, hex_to_linear, interp,
-                    load_json, video_of_sim)  # noqa: E402
+from common import (BUILD, CUT, DURATION_S, FPS, MASTER_H, MASTER_W, N_FRAMES, OP_START_S, START_FILL, Scenario,
+                    clamp, ease_out, hex_to_linear, interp, load_json, video_of_sim)  # noqa: E402
 from shapes import build_shape  # noqa: E402
 
 
@@ -156,7 +159,7 @@ def build_equipment(coll_eq, layout, graph, node_rank):
             r = node_rank[o["node"]] / max(1, len(node_rank) - 1)
         else:
             r = (o["center"][0] - xmin) / max(1.0, xmax - xmin)
-        key_rise(ob, 2.9 + 2.0 * r + 0.0, 1.1)
+        key_rise(ob, BUILD["equip"][0] + BUILD["equip"][1] * r, BUILD["equip"][2])
     return made
 
 
@@ -184,7 +187,7 @@ def make_empty(coll, name, loc, kind="PLAIN_AXES", size=1.0):
 # ----------------------------------------------------------------------------
 
 
-def build_camera(scene, coll, layout):
+def build_camera(scene, coll, layout, graph=None, scen=None):
     cam_data = bpy.data.cameras.new("camera")
     cam_data.sensor_fit = "HORIZONTAL"
     cam_data.sensor_width = ST.SENSOR_W
@@ -195,7 +198,7 @@ def build_camera(scene, coll, layout):
     cam = bpy.data.objects.new("camera", cam_data)
     coll.objects.link(cam)
     scene.camera = cam
-    keys = ST.camera_keys(layout)
+    keys = ST.camera_keys(layout, graph, scen)
     pose = ST.camera_curve(keys)
     prev = None
     for fr in range(N_FRAMES):
@@ -252,7 +255,7 @@ def main():
     SITE.make_ground(c_site, ext)
     ctx_near, ctx_far = CTX.build_context(c_site, layout)
     for ob in ctx_near:
-        key_rise(ob, 3.2, 1.0)
+        key_rise(ob, *BUILD["context"])
     M.make_pad_material()
     M.make_road_material()
     M.make_rail_material()
@@ -268,14 +271,14 @@ def main():
     rack_objs = [SITE.make_rack(c_site, r) for r in racks]
     sup = SITE.make_pipe_supports(c_site, layout["routes"], racks)
     for ob in rack_objs + ([sup] if sup else []):
-        key_rise(ob, 3.6, 1.2)
+        key_rise(ob, *BUILD["rack"])
     paper, paper_mat = SITE.make_paper(c_site, layout, plan)
     wipe = paper_mat.node_tree.nodes["wipe"].outputs[0]
-    AU.key_series(wipe, [(0, 0.0), (2.5 * FPS, 0.0), (4.4 * FPS, 1.0)])
+    AU.key_series(wipe, [(0, 0.0), (BUILD["wipe"][0] * FPS, 0.0), (BUILD["wipe"][1] * FPS, 1.0)])
     paper.hide_render = False
     paper.keyframe_insert("hide_render", frame=0)
     paper.hide_render = True
-    paper.keyframe_insert("hide_render", frame=int(4.6 * FPS))
+    paper.keyframe_insert("hide_render", frame=int(BUILD["paper_hide"] * FPS))
 
     # equipment
     node_rank = {n["id"]: i for i, n in enumerate(graph["nodes"])}
@@ -286,8 +289,9 @@ def main():
     order = sorted(range(len(routes)), key=lambda i: node_rank.get(
         next((s["from"] for s in graph["streams"] if s["id"] == routes[i]["stream"]), ""), 99))
     rank_of = {routes[i]["stream"]: k for k, i in enumerate(order)}
+    fronts = FR.compute_fronts(layout, graph, scen, START_FILL) if scen is not None else {}
     for rt in routes:
-        PP.build_pipe(c_pipes, rt, scen, rank_of[rt["stream"]], len(routes))
+        PP.build_pipe(c_pipes, rt, scen, rank_of[rt["stream"]], len(routes), fronts.get(rt["stream"]))
 
     # empties: labels, flames, fog, plume
     by_node = ST.object_by_node(layout)
@@ -306,7 +310,7 @@ def main():
             e = make_empty(c_empties, "plume_" + o["id"], (o["center"][0], o["center"][1], top + 3.0), "SPHERE", 1.0)
             add_plume_effect(c_fx, e, o)
 
-    build_camera(scene, c_misc, layout)
+    build_camera(scene, c_misc, layout, graph, scen)
     scene["layout_path"] = str(args.layout)
     scene["az_plant_sun"] = az_plant
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
@@ -315,20 +319,29 @@ def main():
 
 
 def add_flare_effect(coll, tip, o, scen):
-    seed = (hash(o["id"]) % 100) / 10.0
+    seed = (zlib.crc32(o["id"].encode("utf-8")) % 100) / 10.0  # deterministic (hash() is salted per process)
     node = o["node"] or o["id"]
-    keys = [(0.0, 0.0), (26.0, 0.0)]
+    keys = [(0.0, 0.0), (DURATION_S, 0.0)]
     pilot = 0.0
     if scen is not None:
         series = scen.unit(node, "flame")
         if series is not None:
-            keys = [(0.0, 0.0), (6.0, 0.0)]
+            keys = [(0.0, 0.0), (OP_START_S, 0.0)]
             for s, v in zip(scen.t, series):
-                keys.append((video_of_sim(s) if s > 0 else 6.0, float(v)))
-            keys.append((26.0, series[-1]))
+                keys.append((video_of_sim(s) if s > 0 else OP_START_S, float(v)))
+            keys.append((DURATION_S, series[-1]))
             keys.sort(key=lambda kv: kv[0])
     if node == "NH3_FLARE":
         pilot = 0.02
+    if os.environ.get("GP3D_FLAME_LEVEL") and node == "H2_FLARE":  # DEV-ONLY: constant flame level
+        lv = float(os.environ["GP3D_FLAME_LEVEL"])
+        keys = [(0.0, 0.0), (OP_START_S, 0.0), (OP_START_S + 0.01, lv), (DURATION_S, lv)]
+    if CUT == "v2" and node == "H2_FLARE":
+        from shapes import flare_tip_layout
+        lay = flare_tip_layout(o["size"][0], o["size"][1], o["size"][2])
+        pilots = [(x, y, z - o["size"][2]) for (x, y, z) in lay["pilots"]]
+        FX.add_flame_v2(coll, tip, "fx_flame_" + node, keys, pilots, seed=seed)
+        return
     FX.add_flame(coll, tip, "fx_flame_" + node, keys, pilot=pilot, seed=seed)
 
 
@@ -339,9 +352,9 @@ def add_fog_effect(coll, empty, o, scen):
         flow = scen.stream_flow("n2_backup")
         if flow is not None:
             ref = scen.stream_ref("n2_backup")
-            amount = [(0, 0.0), (6.0 * FPS - 1, 0.0)]
+            amount = [(0, 0.0), (OP_START_S * FPS - 1, 0.0)]
             for s, v in zip(scen.t, flow):
-                tv = video_of_sim(s) if s > 0 else 6.0
+                tv = video_of_sim(s) if s > 0 else OP_START_S
                 amount.append((tv * FPS, clamp(v / ref)))
     mat = FX.make_puff_material("mat_fog_" + o["id"], amount, "#F7F9FB", base_alpha=0.5, soft=0.9)
     sx, sy = o["size"][0], o["size"][1]
