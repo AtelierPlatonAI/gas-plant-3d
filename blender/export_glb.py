@@ -27,7 +27,7 @@ from common import FPS, load_json, hex_to_linear, FLUID_COLORS, visual_diameter 
 
 MAX_BYTES = 8 * 1024 * 1024
 SNAPSHOT_T = 6.0
-PREFIXES = ("eq_", "pipe_", "rack_", "road_", "rail_", "pad_", "fence_", "flame_", "fog_", "plume_", "label_")
+PREFIXES = ("ctx_", "eq_", "pipe_", "rack_", "road_", "rail_", "pad_", "fence_", "flame_", "fog_", "plume_", "label_")
 
 
 def r4(v):
@@ -85,6 +85,12 @@ def main():
     ground = bpy.data.objects.get("ground")
     if ground:
         ground.scale = (0.1, 0.1, 1.0)
+    # light site context for the viewer: existing buildings, wagons, tree lines (far context stays out)
+    for old, new in (("context_buildings", "ctx_buildings"), ("context_wagons", "ctx_wagons"),
+                     ("context_trees", "ctx_trees")):
+        ob = bpy.data.objects.get(old)
+        if ob:
+            ob.name = new
     swap_materials()
     # gravel of the process area: a flat quad for the viewer (the Blender ground does it in its shader)
     ext = layout["ground"]["model_extent"]
