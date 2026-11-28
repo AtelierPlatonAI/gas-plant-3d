@@ -81,10 +81,10 @@ def make_flame_material(name="mat_flame"):
     nt.links.new(edge.outputs[0], cp.inputs[0])
     cp.inputs[1].default_value = 1.6
     nt.links.new(cp.outputs[0], M.sock(cm, "Factor_Float"))
-    M.sock(cm, "A_Color").default_value = hex_to_linear("#FFF3C9")
+    M.sock(cm, "A_Color").default_value = hex_to_linear("#FFFDF2")
     M.sock(cm, "B_Color").default_value = hex_to_linear("#6F9BFF")
     nt.links.new(M.sock(cm, "Result_Color"), em.inputs["Color"])
-    em.inputs["Strength"].default_value = 1.8
+    em.inputs["Strength"].default_value = 5.0
     # alpha: soft edge, fades toward the tip and the base, modulated by the noise
     a1 = nt.nodes.new("ShaderNodeMath")
     a1.operation = "SUBTRACT"
@@ -122,7 +122,7 @@ def make_flame_material(name="mat_flame"):
     m3 = nt.nodes.new("ShaderNodeMath")
     m3.operation = "MULTIPLY"
     nt.links.new(m2.outputs[0], m3.inputs[0])
-    m3.inputs[1].default_value = 0.48
+    m3.inputs[1].default_value = 0.85
     # overall amount from the object alpha (keyed with the flame level)
     oi = nt.nodes.new("ShaderNodeObjectInfo")
     m4 = nt.nodes.new("ShaderNodeMath")
@@ -130,6 +130,46 @@ def make_flame_material(name="mat_flame"):
     nt.links.new(m3.outputs[0], m4.inputs[0])
     nt.links.new(oi.outputs["Alpha"], m4.inputs[1])
     nt.links.new(m4.outputs[0], mix.inputs[0])
+    set_blended(mat)
+    return mat
+
+
+def make_glow_material():
+    mat = bpy.data.materials.new("mat_flame_glow")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    o = nt.nodes.new("ShaderNodeOutputMaterial")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = hex_to_linear("#FFE9B8")
+    em.inputs["Strength"].default_value = 1.6
+    nt.links.new(mix.outputs[0], o.inputs["Surface"])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    dot = nt.nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    nt.links.new(geo.outputs["Normal"], dot.inputs[0])
+    nt.links.new(geo.outputs["Incoming"], dot.inputs[1])
+    ab = nt.nodes.new("ShaderNodeMath")
+    ab.operation = "ABSOLUTE"
+    nt.links.new(dot.outputs["Value"], ab.inputs[0])
+    pw = nt.nodes.new("ShaderNodeMath")
+    pw.operation = "POWER"
+    nt.links.new(ab.outputs[0], pw.inputs[0])
+    pw.inputs[1].default_value = 2.4
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MULTIPLY"
+    nt.links.new(pw.outputs[0], m2.inputs[0])
+    nt.links.new(oi.outputs["Alpha"], m2.inputs[1])
+    m3 = nt.nodes.new("ShaderNodeMath")
+    m3.operation = "MULTIPLY"
+    nt.links.new(m2.outputs[0], m3.inputs[0])
+    m3.inputs[1].default_value = 0.42
+    nt.links.new(m3.outputs[0], mix.inputs[0])
     set_blended(mat)
     return mat
 
@@ -146,6 +186,11 @@ def flame_mesh():
     return mesh_from_arrays("flame", v, f, mat_names=["mat_flame"], smooth=True)
 
 
+def p_ellipsoid_mesh():
+    v, f = p_ellipsoid(1.0, 1.0, 1.0, seg=16, rings=10)
+    return mesh_from_arrays("flame_glow", v, f, smooth=True)
+
+
 def flicker(t, seed):
     return (0.5 * math.sin(2.1 * t + seed) + 0.3 * math.sin(3.7 * t + 2 * seed) + 0.2 * math.sin(6.3 * t + 3 * seed))
 
@@ -159,7 +204,11 @@ def add_flame(coll, tip_empty, name, level_keys, pilot=0.0, seed=0.0):
     no_shadow(ob)
     ob.rotation_mode = "XYZ"
     ob.show_instancer_for_render = True
-    lights = None
+    glow = bpy.data.objects.new(name + "_glow", p_ellipsoid_mesh())
+    coll.objects.link(glow)
+    glow.parent = tip_empty
+    no_shadow(glow)
+    glow.data.materials.append(bpy.data.materials.get("mat_flame_glow") or make_glow_material())
     # light
     ld = bpy.data.lights.new(name + "_light", "POINT")
     ld.color = (1.0, 0.82, 0.55)
@@ -179,18 +228,25 @@ def add_flame(coll, tip_empty, name, level_keys, pilot=0.0, seed=0.0):
         on = lvl > 0.012
         if not on and not f_prev_on and fr % 8 and fr != N_FRAMES:
             continue
-        L = FLAME_MAX_LEN * (lvl ** 0.8) if lvl > pilot else 0.0
+        L = FLAME_MAX_LEN * (lvl ** 0.6) if lvl > pilot else 0.0
         if pilot and lvl <= pilot + 1e-6:
             L = 2.2
         fl = 1.0 + 0.07 * flicker(t, seed) if on else 1.0
-        w = (0.7 + 1.1 * min(1.0, lvl)) * (1.0 + 0.04 * flicker(t * 1.7, seed + 1.0)) if on else 0.01
+        w = (1.0 + 1.5 * min(1.0, lvl)) * (1.0 + 0.04 * flicker(t * 1.7, seed + 1.0)) if on else 0.01
         if pilot and lvl <= pilot + 1e-6:
             w = 0.7
         ob.scale = (max(w, 0.001), max(w, 0.001), max(L * fl, 0.001))
         ob.keyframe_insert("scale", frame=fr)
         ob.color = (1, 1, 1, 1.0 if on else 0.0)
         ob.keyframe_insert("color", index=3, frame=fr)
-        ld.energy = 1800.0 * min(1.0, lvl) if on else 0.0
+        gw = max(w * 3.4, 0.001)
+        glow.scale = (gw, gw, max(L * 0.55, 0.001))
+        glow.keyframe_insert("scale", frame=fr)
+        glow.location = (0, 0, L * 0.5)
+        glow.keyframe_insert("location", index=2, frame=fr)
+        glow.color = (1, 1, 1, 1.0 if on else 0.0)
+        glow.keyframe_insert("color", index=3, frame=fr)
+        ld.energy = 3500.0 * min(1.0, lvl) if on else 0.0
         ld.keyframe_insert("energy", frame=fr)
         lo.location = (0, 0, max(1.0, L * 0.4))
         lo.keyframe_insert("location", index=2, frame=fr)

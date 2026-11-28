@@ -10,10 +10,15 @@ from common import hex_to_linear, visual_diameter
 from geom import offset_polyline, ribbon
 from mesh_builder import MB, T, RZ, p_box, p_prism, mesh_from_arrays, between
 
-Z_GRAVEL, Z_ROAD, Z_BALLAST, Z_PAD = 0.02, 0.05, 0.09, 0.15
+Z_ROAD, Z_BALLAST, Z_PAD = 0.03, 0.06, 0.08  # flush with the ground: a few centimetres only
 BEAM_DROP = 0.5  # cross beam centre below the rack level
 BEAM_H = 0.4
 BENT_SPACING = 8.0
+
+
+def site_name(prefix, ident):
+    """Node name `<prefix>_<id>` without doubling the prefix when the id already carries it (contract 4)."""
+    return ident if ident.startswith(prefix + "_") else f"{prefix}_{ident}"
 
 
 def add_obj(coll, name, me, loc=(0, 0, 0)):
@@ -23,8 +28,8 @@ def add_obj(coll, name, me, loc=(0, 0, 0)):
     return ob
 
 
-def make_ground(coll, radius=15000.0, haze_hex="#BFD3E6"):
-    mat = M.make_ground_material(radius, haze_hex)
+def make_ground(coll, extent, radius=15000.0, haze_hex="#BCCFE0"):
+    mat = M.make_ground_material(extent, haze_hex)
     verts = [(0.0, 0.0, 0.0)]
     seg = 96
     for i in range(seg):
@@ -52,15 +57,6 @@ def make_ground(coll, radius=15000.0, haze_hex="#BFD3E6"):
     return ob
 
 
-def make_gravel(coll, extent, margin=18.0):
-    M.make_gravel_material()
-    (x0, y0), (x1, y1) = extent["min"], extent["max"]
-    x0, y0, x1, y1 = x0 - margin, y0 - margin, x1 + margin, y1 + margin
-    verts = [(x0, y0, Z_GRAVEL), (x1, y0, Z_GRAVEL), (x1, y1, Z_GRAVEL), (x0, y1, Z_GRAVEL)]
-    me = mesh_from_arrays("gravel", verts, [(0, 1, 2, 3)], mat_names=["mat_gravel"], smooth=False)
-    return add_obj(coll, "ground_gravel", me)
-
-
 def _ccw(poly):
     a = 0.0
     for i in range(len(poly)):
@@ -72,15 +68,17 @@ def _ccw(poly):
 
 def make_pad(coll, pad, mat_ready):
     poly = _ccw([tuple(p) for p in pad["polygon"]])
-    v, f = p_prism(poly, Z_PAD - 0.35, Z_PAD)
-    me = mesh_from_arrays("pad_" + pad["id"], v, f, mat_names=["mat_pad"], smooth=False)
-    return add_obj(coll, "pad_" + pad["id"], me)
+    v, f = p_prism(poly, 0.0, Z_PAD)
+    nm = site_name("pad", pad["id"])
+    me = mesh_from_arrays(nm, v, f, mat_names=["mat_pad"], smooth=False)
+    return add_obj(coll, nm, me)
 
 
 def make_road(coll, road):
     v, f, uv = ribbon(road["polyline"], float(road.get("width", 7.0)), Z_ROAD)
-    me = mesh_from_arrays("road_" + road["id"], v, f, mat_names=["mat_road"], face_uvs=uv, smooth=False)
-    return add_obj(coll, "road_" + road["id"], me)
+    nm = site_name("road", road["id"])
+    me = mesh_from_arrays(nm, v, f, mat_names=["mat_road"], face_uvs=uv, smooth=False)
+    return add_obj(coll, nm, me)
 
 
 def make_rail(coll, rail):
@@ -89,8 +87,9 @@ def make_rail(coll, rail):
     width = tracks * spacing
     mat = M.make_ballast_material(width, tracks)
     v, f, uv = ribbon(rail["polyline"], width, Z_BALLAST)
-    me = mesh_from_arrays("rail_" + rail["id"], v, f, mat_names=["mat_ballast"], face_uvs=uv, smooth=False)
-    ballast = add_obj(coll, "rail_" + rail["id"], me)
+    nm = site_name("rail", rail["id"])
+    me = mesh_from_arrays(nm, v, f, mat_names=["mat_ballast"], face_uvs=uv, smooth=False)
+    ballast = add_obj(coll, nm, me)
     # steel rails as a separate object parented to the ballast
     b = MB()
     gauge = 1.435
@@ -105,8 +104,8 @@ def make_rail(coll, rail):
                 ang = math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))
                 c = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Z_BALLAST + 0.1)
                 b.box(c, (seglen, 0.2, 0.2), "rail", bevel=0.03, rot_z=ang)
-    me = b.to_mesh("rail_" + rail["id"] + "_steel")
-    steel = add_obj(coll, "rail_" + rail["id"] + "_steel", me)
+    me = b.to_mesh(nm + "_steel")
+    steel = add_obj(coll, nm + "_steel", me)
     return ballast, steel
 
 
@@ -122,8 +121,9 @@ def make_fence(coll, fence):
             b.box((x, y, 1.2), (0.16, 0.16, 2.4), "steel", 0.02)
         for z, r in ((2.35, 0.05), (1.2, 0.035), (0.35, 0.035)):
             b.rod((p[0], p[1], z), (q[0], q[1], z), r, "steel", seg=4)
-    me = b.to_mesh("fence_" + fence["id"])
-    return add_obj(coll, "fence_" + fence["id"], me)
+    nm = site_name("fence", fence["id"])
+    me = b.to_mesh(nm)
+    return add_obj(coll, nm, me)
 
 
 # ----------------------------------------------------------------------------
@@ -192,8 +192,9 @@ def make_rack(coll, rack):
             x0, y0 = c[0] + nrm[0] * s * w / 2, c[1] + nrm[1] * s * w / 2
             x1, y1 = c[0] + nrm[0] * s * (w / 2 - 1.6), c[1] + nrm[1] * s * (w / 2 - 1.6)
             b.rod((x0, y0, top - BEAM_DROP - 1.8), (x1, y1, top - BEAM_DROP - BEAM_H / 2), 0.06, "steel", seg=5)
-    me = b.to_mesh("rack_" + rack["id"])
-    return add_obj(coll, "rack_" + rack["id"], me)
+    nm = site_name("rack", rack["id"])
+    me = b.to_mesh(nm)
+    return add_obj(coll, nm, me)
 
 
 def _over_rack(p, racks):

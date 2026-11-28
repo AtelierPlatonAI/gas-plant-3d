@@ -9,7 +9,7 @@ from common import (FPS, N_FRAMES, SUN_ELEVATION_DEG, Scenario, clamp, interp, s
 
 SENSOR_W = 36.0
 ASPECT = 2700.0 / 2160.0  # height / width
-SHIFT_Y = 0.05
+SHIFT_Y = 0.0
 
 # ----------------------------------------------------------------------------
 # Texts (French)
@@ -185,12 +185,16 @@ def route_point(points, frac):
 
 
 def camera_keys(layout):
-    """Return a list of (t, target(3), dist, az, pitch, focal) following the storyboard."""
+    """Return a list of (t, target(3), dist, az, pitch, focal, shift_y) following the storyboard.
+    Low shots (pitch 24 to 30 degrees) show the horizon and the sky in the upper part of the frame."""
     g = layout["ground"]
+    objs = layout["objects"]
+    ox0, ox1 = min(o["center"][0] for o in objs), max(o["center"][0] for o in objs)
+    oy0, oy1 = min(o["center"][1] for o in objs), max(o["center"][1] for o in objs)
     ext = g["model_extent"]
-    lo, hi = ext["min"], ext["max"]
+    lo, hi = (ox0 - 15, oy0 - 15), (ox1 + 15, oy1 + 15)
     cx, cy = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2
-    zmax = max([o["size"][2] + o.get("elevation", 0.0) for o in layout["objects"]] + [30.0])
+    zmax = max([o["size"][2] + o.get("elevation", 0.0) for o in objs] + [30.0])
     by_node = object_by_node(layout)
     corners = g["image_corners_world"]
     sx = sum(c[0] for c in corners) / 4
@@ -198,18 +202,21 @@ def camera_keys(layout):
     sheet_w = max(c[0] for c in corners) - min(c[0] for c in corners)
     f = 35.0
     th = (SENSOR_W / 2) / f
-    model_pts = bbox_points(lo, hi, zmax * 0.75)
+    model_pts = bbox_points(lo, hi, zmax * 0.7)
+    mx = (ext["min"][0] + ext["max"][0]) / 2
+    my = (ext["min"][1] + ext["max"][1]) / 2
 
     def top_dist_for_width(w, use_w=0.96):
         return (w / 2) / (th * use_w)
 
     d_sheet = top_dist_for_width(sheet_w, 0.97)
-    d_model_top = max(top_dist_for_width(hi[0] - lo[0] + 40, 0.94), 120.0)
-    az_w, p_w = 215.0, 38.0
+    d_model_top = max(top_dist_for_width(ext["max"][0] - ext["min"][0] + 60, 0.94), 120.0)
+    fw = 32.0
+    az_w, p_w, sh_w = 214.0, 25.0, -0.05
     tgt_w = (cx, cy, 6.0)
-    d_wide = fit_distance(model_pts, tgt_w, az_w, p_w, f, 0.92, 0.66)
-    az_w2, p_w2 = 205.0, 36.0
-    d_wide2 = fit_distance(model_pts, tgt_w, az_w2, p_w2, f, 0.92, 0.66) * 0.97
+    d_wide = fit_distance(model_pts, tgt_w, az_w, p_w, fw, 0.9, 0.5)
+    az_w2, p_w2 = 203.0, 24.0
+    d_wide2 = fit_distance(model_pts, tgt_w, az_w2, p_w2, fw, 0.9, 0.5) * 0.96
 
     def pos_of(node, default):
         o = by_node.get(node)
@@ -219,55 +226,55 @@ def camera_keys(layout):
     vap = pos_of("N2_BACKUP", asu)
     flare = pos_of("H2_FLARE", (cx, cy))
     refo = pos_of("REFORMER", (hi[0] - 30, cy))
-    asu_mid = ((asu[0] + vap[0]) / 2, (asu[1] + vap[1]) / 2, 8.0)
+    asu_mid = ((asu[0] + vap[0]) / 2, (asu[1] + vap[1]) / 2, 10.0)
 
     keys = [
-        (0.0, (sx, sy, 0.0), d_sheet, 180.0, 90.0, f),
-        (2.5, (cx, cy, 0.0), d_model_top, 180.0, 90.0, f),
-        (6.0, tgt_w, d_wide, az_w, p_w, f),
-        (10.0, tgt_w, d_wide2, az_w2, p_w2, f),
-        (11.5, asu_mid, 150.0, 232.0, 31.0, 40.0),
+        (0.0, (sx, sy, 0.0), d_sheet, 180.0, 90.0, f, 0.0),
+        (2.5, (mx, my, 0.0), d_model_top, 180.0, 90.0, f, 0.0),
+        (6.0, tgt_w, d_wide, az_w, p_w, fw, sh_w),
+        (10.0, tgt_w, d_wide2, az_w2, p_w2, fw, sh_w),
+        (11.5, asu_mid, 150.0, 236.0, 25.0, 35.0, -0.06),
     ]
-    # follow the N2 line (11.5 to 16)
     route = None
     for rt in layout["routes"]:
         if rt["stream"] == "n2_to_syngas_comp":
             route = rt["points"]
     if route is None:
         route = [(asu[0], asu[1], 8.0), (cx, cy, 8.0)]
-    follow = [(12.5, 0.25, 205.0, 30.0), (13.8, 0.5, 215.0, 32.0), (15.0, 0.78, 225.0, 33.0)]
-    for t, frac, az, pit in follow:
+    follow = [(12.6, 0.28, 215.0, 26.0), (13.9, 0.55, 205.0, 27.0), (15.1, 0.85, 198.0, 28.0)]
+    for t_, frac, az, pit in follow:
         p = route_point(route, frac)
-        keys.append((t, (p[0], p[1], 8.0), 150.0, az, pit, 40.0))
-    # flare and plant (16 to 21), then drift (21 to 24)
-    fl_tip = (flare[0], flare[1], by_node.get("H2_FLARE", {"size": [0, 0, 55]})["size"][2])
-    pts = [(flare[0], flare[1], 0.0), fl_tip, (refo[0], refo[1], 12.0), (cx, cy, 10.0)]
-    tgt_f = (0.6 * flare[0] + 0.4 * refo[0], 0.6 * flare[1] + 0.4 * refo[1], 22.0)
-    az_f, p_f = 200.0, 28.0
-    d_f = fit_distance(pts, tgt_f, az_f, p_f, 40.0, 0.88, 0.62)
-    keys.append((16.0, tgt_f, d_f, az_f, p_f, 40.0))
-    keys.append((21.0, (tgt_f[0] + 6, tgt_f[1], 22.0), d_f * 0.96, 192.0, 29.0, 40.0))
-    keys.append((24.0, (cx, cy, 12.0), d_wide * 0.95, 202.0, 40.0, 35.0))
+        keys.append((t_, (p[0], p[1], 9.0), 135.0, az, pit, 35.0, -0.06))
+    fl_h = by_node.get("H2_FLARE", {"size": [0, 0, 55]})["size"][2]
+    pts = [(flare[0], flare[1], 0.0), (flare[0], flare[1], fl_h + 14.0), (flare[0] + 75, flare[1] + 35, 12.0),
+           (flare[0] - 35, flare[1] + 35, 8.0)]
+    tgt_f = (flare[0] + 18.0, flare[1] + 12.0, 30.0)
+    az_f, p_f = 196.0, 28.0
+    d_f = fit_distance(pts, tgt_f, az_f, p_f, 40.0, 0.8, 0.55)
+    keys.append((16.0, tgt_f, d_f, az_f, p_f, 40.0, -0.04))
+    keys.append((21.0, (tgt_f[0] + 14, tgt_f[1], 28.0), d_f * 0.97, 190.0, 27.0, 40.0, -0.04))
+    keys.append((24.0, (cx, cy, 10.0), d_wide * 0.95, 200.0, 29.0, fw, -0.04))
     az_e = 208.0
-    d_end = d_wide * 1.08
-    shift = 0.16 * d_end
+    d_end = d_wide * 1.12
+    shift = 0.1 * d_end
     keys.append((26.0, (cx + math.sin(math.radians(az_e)) * shift, cy + math.cos(math.radians(az_e)) * shift, 6.0),
-                 d_end, az_e, 46.0, 35.0))
+                 d_end, az_e, 32.0, fw, -0.03))
     return keys
 
 
 def camera_curve(keys):
-    """Return pose(t) -> (target, dist, az, pitch, focal) using monotone cubic interpolation."""
+    """Return pose(t) -> (target, dist, az, pitch, focal, shift_y) using monotone cubic interpolation."""
     ts = [k[0] for k in keys]
     ch = {
         "x": pchip(ts, [k[1][0] for k in keys]), "y": pchip(ts, [k[1][1] for k in keys]),
         "z": pchip(ts, [k[1][2] for k in keys]), "d": pchip(ts, [math.log(k[2]) for k in keys]),
         "az": pchip(ts, [k[3] for k in keys]), "p": pchip(ts, [k[4] for k in keys]),
-        "f": pchip(ts, [k[5] for k in keys]),
+        "f": pchip(ts, [k[5] for k in keys]), "s": pchip(ts, [k[6] for k in keys]),
     }
 
     def pose(t):
-        return ((ch["x"](t), ch["y"](t), ch["z"](t)), math.exp(ch["d"](t)), ch["az"](t), ch["p"](t), ch["f"](t))
+        return ((ch["x"](t), ch["y"](t), ch["z"](t)), math.exp(ch["d"](t)), ch["az"](t), ch["p"](t), ch["f"](t),
+                ch["s"](t))
 
     return pose
 

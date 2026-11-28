@@ -11,14 +11,11 @@ import bpy
 
 import materials as M
 from animutil import key_series, key_socket, thin
-from common import (visual_diameter, FILL_ORDER, FLUID_COLORS, FPS, NEUTRAL_PIPE, hex_to_linear, sim_of_video, video_of_sim, clamp)
+from common import (DEFAULT_DENSITY, DEFAULT_PHASE, FRONT_K, UTILITY_FLUIDS, UTILITY_STREAMS, visual_diameter, FILL_ORDER, FLUID_COLORS, FPS, NEUTRAL_PIPE, hex_to_linear, sim_of_video, video_of_sim, clamp)
 from geom import circle_profile, fillet, sweep
 from mesh_builder import mesh_from_arrays
 
 EDGE = 0.9  # softness of a front, metres
-FILL_MAX_S = 2.4  # a start-up fill never takes longer than this (video seconds)
-EVENT_MAX_S = 3.0  # fill or drain after an event never takes longer than this
-SPEED = 25.0  # m per video second when the route is short enough
 ON_THRESHOLD = 0.03
 
 
@@ -138,18 +135,31 @@ def build_pipe(coll, route, scenario, order_index, n_routes, build_window=(4.3, 
     coll.objects.link(ob)
     ob["stream"] = sid
     ob["route_length"] = length
-    animate_pipe(mat, sid, fluid, length, scenario, order_index, n_routes, build_window)
+    animate_pipe(mat, sid, fluid, length, scenario, order_index, n_routes, build_window, float(route["diameter"]))
     return ob
 
 
-def start_offset(fluid):
-    """Start time (video s) of the first fill of a fluid: process order, between 6.0 and 8.4 s."""
+def physics(sid, fluid, scenario):
+    """(density kg/m3, phase) of a stream: scenario.json when present, else defaults by fluid."""
+    st = scenario.data["streams"].get(sid, {}) if scenario is not None else {}
+    rho = st.get("density_kg_m3") or DEFAULT_DENSITY.get(fluid, 10.0)
+    phase = st.get("phase") or DEFAULT_PHASE.get(fluid, "gas")
+    return float(rho), phase
+
+
+def fill_order_start_sim(fluid):
+    """Start of the first fill (simulation seconds, inside the 0 to 240 s of the start-up window), process order."""
     order = {f: i for i, f in enumerate(FILL_ORDER)}
     i = order.get(fluid, len(FILL_ORDER) - 1)
-    return 6.0 + 2.4 * i / max(1, len(FILL_ORDER) - 1)
+    return 8.0 + 14.0 * i
 
 
-def animate_pipe(mat, sid, fluid, length, scenario, order_index, n_routes, build_window):
+def sim_frame(s):
+    """Video frame of a simulation time (0 maps to the start of normal operation, 6 s)."""
+    return frame_of(video_of_sim(s) if s > 0 else 6.0)
+
+
+def animate_pipe(mat, sid, fluid, length, scenario, order_index, n_routes, build_window, nominal_d=0.3):
     nt = mat.node_tree
     draw = nt.nodes["draw"].outputs[0]
     head = nt.nodes["head"].outputs[0]
@@ -167,45 +177,56 @@ def animate_pipe(mat, sid, fluid, length, scenario, order_index, n_routes, build
         return
     ref = scenario.stream_ref(sid)
     times = scenario.t
-    ivs = on_intervals(flow, times, ref)
+    rho, phase = physics(sid, fluid, scenario)
+    area = math.pi * nominal_d ** 2 / 4.0
+    v_design = ref * 1000.0 / 3600.0 / (rho * area)  # m/s, design point
     top = length + EDGE
+    utility = fluid in UTILITY_FLUIDS or sid in UTILITY_STREAMS
+    step = 2.0  # simulation seconds per sub-step of the front integration
+    ivs = on_intervals(flow, times, ref)
     hk, tk = [(0, -EDGE)], [(0, -EDGE)]
-    for k, (s_on, s_off) in enumerate(ivs):
-        if s_on <= 0.0:
-            t_on = start_offset(fluid)
-            dur = clamp(length / SPEED, 0.5, FILL_MAX_S)
+    for (s_on, s_off) in ivs:
+        initial = s_on <= 0.0
+        if initial and utility:
+            hk.append((0, top))  # utilities are already full when the plant appears
+            pos_head, s_cur = top, None
         else:
-            t_on = video_of_sim(s_on)
-            dur = clamp(length / SPEED, 0.5, EVENT_MAX_S)
-        f_on = frame_of(t_on)
-        # reset (the pipe is empty here)
-        hk.append((f_on - 1, -EDGE))
-        tk.append((f_on - 1, -EDGE))
-        hk.append((f_on, -EDGE))
-        hk.append((f_on + frame_of(dur), top))
+            s_start = fill_order_start_sim(fluid) if initial else s_on
+            f_s = sim_frame(s_start)
+            hk.append((f_s - 1, -EDGE))
+            tk.append((f_s - 1, -EDGE))
+            hk.append((f_s, -EDGE))
+            pos_head, s_cur = 0.0, s_start
+        s_end = s_off if s_off is not None else times[-1]
+        # fill: front at real velocity / K, in simulation time
+        while s_cur is not None and pos_head < top and s_cur < times[-1]:
+            q = scenario.at(flow, s_cur) if s_cur <= s_end else 0.0
+            v = max(q, 0.15 * ref) if s_cur <= s_end else 0.0
+            vel = v * 1000.0 / 3600.0 / (rho * area) / FRONT_K
+            if vel <= 0.0:
+                break
+            pos_head = min(top, pos_head + vel * step)
+            s_cur += step
+            hk.append((sim_frame(s_cur), pos_head))
         if s_off is not None:
-            t_off = video_of_sim(s_off)
-            f_off = max(frame_of(t_off), f_on + frame_of(dur) * 0.3)
-            ddur = clamp(length / SPEED, 0.5, EVENT_MAX_S)
-            tk.append((f_off, -EDGE))
-            tk.append((f_off + frame_of(ddur), top))
-            if f_off + frame_of(ddur) > hk[-1][0]:
-                hk.append((f_off + frame_of(ddur), top))
-    # keep keys strictly increasing and remove duplicates
+            # drain: the colour leaves from the source at the design velocity / K
+            s_cur, pos_tail = s_off, -EDGE
+            tk.append((sim_frame(s_off), -EDGE))
+            vel = v_design / FRONT_K
+            while pos_tail < top and s_cur < times[-1] + 600:
+                pos_tail = min(top, pos_tail + vel * step)
+                s_cur += step
+                tk.append((sim_frame(s_cur), pos_tail))
+                if s_cur > times[-1]:
+                    break
     for keys in (hk, tk):
         keys.sort(key=lambda kv: kv[0])
-    key_series(head, thin(_dedupe(hk)))
-    key_series(tail, thin(_dedupe(tk)))
+    key_series(head, thin(_dedupe(hk), 0.02))
+    key_series(tail, thin(_dedupe(tk), 0.02))
     # intensity: proportional to the flow, 0 to 0.5, mapped to video time
-    ik = [(0, 0.0)]
-    t_first = 6.0
-    ik.append((frame_of(t_first) - 1, 0.0))
+    ik = [(0, 0.0), (frame_of(6.0) - 1, 0.0)]
     for s, v in zip(times, flow):
-        tv = video_of_sim(s) if s > 0 else t_first
-        if s <= 0:
-            ik.append((frame_of(t_first), 0.5 * clamp(v / ref)))
-            continue
-        ik.append((frame_of(tv), 0.5 * clamp(v / ref)))
+        ik.append((sim_frame(s), 0.5 * clamp(v / ref)))
     key_series(inten, thin(_dedupe(ik), 2e-3))
 
 

@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import story as ST  # noqa: E402
-from common import FPS, load_json, hex_to_linear, FLUID_COLORS  # noqa: E402
+from common import FPS, load_json, hex_to_linear, FLUID_COLORS, visual_diameter  # noqa: E402
 
 MAX_BYTES = 8 * 1024 * 1024
 SNAPSHOT_T = 6.0
@@ -72,7 +72,7 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     root = HERE.parent
-    ap.add_argument("--layout", default=str(root / "data/invista/layout.stub.json"))
+    ap.add_argument("--layout", default=str(root / "data/invista/layout.json"))
     ap.add_argument("--graph", default=str(root / "data/invista/graph.json"))
     ap.add_argument("--out-dir", default=str(root / "out/web"))
     args = ap.parse_args(argv)
@@ -85,10 +85,16 @@ def main():
     ground = bpy.data.objects.get("ground")
     if ground:
         ground.scale = (0.1, 0.1, 1.0)
-    gravel = bpy.data.objects.get("ground_gravel")
-    if gravel:
-        gravel.name = "pad_gravel"
     swap_materials()
+    # gravel of the process area: a flat quad for the viewer (the Blender ground does it in its shader)
+    ext = layout["ground"]["model_extent"]
+    gx0, gy0 = ext["min"][0] - 14.0, ext["min"][1] - 14.0
+    gx1, gy1 = ext["max"][0] + 14.0, ext["max"][1] + 14.0
+    gme = bpy.data.meshes.new("pad_gravel")
+    gme.from_pydata([(gx0, gy0, 0.01), (gx1, gy0, 0.01), (gx1, gy1, 0.01), (gx0, gy1, 0.01)], [], [(0, 1, 2, 3)])
+    gme.materials.append(simple_material("mat_gravel", {"color": "#B5AC9C", "roughness": 0.95}))
+    gob = bpy.data.objects.new("pad_gravel", gme)
+    scene.collection.objects.link(gob)
     bpy.ops.object.select_all(action="DESELECT")
     exported = []
     for ob in scene.objects:
@@ -132,13 +138,18 @@ def main():
             "description_fr": ST.NODE_DESCRIPTIONS.get(nid, ""),
             "objects": objs_of.get(nid, []),
             "label_anchor": to_three(e.matrix_world.translation) if e else None,
+            "tag": by_node[nid].get("tag", ""), "evidence": by_node[nid].get("evidence", ""),
+            "label_priority": by_node[nid].get("label_priority", 1),
         }
     streams = {}
     for s in graph["streams"]:
         if s["fluid"] == "power" or not bpy.data.objects.get("pipe_" + s["id"]):
             continue
+        pob = bpy.data.objects["pipe_" + s["id"]]
+        route = next(r for r in layout["routes"] if r["stream"] == s["id"])
         streams[s["id"]] = {"node": "pipe_" + s["id"], "fluid": s["fluid"], "color": FLUID_COLORS[s["fluid"]].lower(),
-                            "from": s["from"], "to": s["to"]}
+                            "from": s["from"], "to": s["to"], "length_m": r4(pob.get("route_length", 0.0)),
+                            "diameter_m": r4(visual_diameter(route["diameter"]))}
     flames = {}
     fogs, plumes = [], []
     for ob in scene.objects:

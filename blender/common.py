@@ -19,7 +19,7 @@ SUN_TRUE_AZIMUTH_DEG = 135.0
 
 # Contract section 5: video time -> simulation time
 TIMELINE_VIDEO = [0.0, 6.0, 10.0, 11.5, 16.0, 21.0, 24.0, 26.0]
-TIMELINE_SIM = [0.0, 0.0, 240.0, 300.0, 540.0, 1200.0, 1920.0, 2400.0]
+TIMELINE_SIM = [0.0, 0.0, 240.0, 300.0, 400.0, 1100.0, 1600.0, 2400.0]
 
 FLUID_COLORS = {
     "air": "#9CCBEA", "o2": "#4DB6B0", "n2": "#2F6BD8", "natural_gas": "#D4A12A",
@@ -150,5 +150,14 @@ NBSP = " "
 
 
 def visual_diameter(d):
-    """Pipes are drawn slightly thicker than their nominal diameter so that they read from the air."""
-    return max(1.4 * float(d), 0.45)
+    """Rendered pipe diameter: a bit above the sized diameter, with a minimum so that pipes read in wide shots."""
+    return max(1.15 * float(d), 0.5)
+
+
+# Contract 4b: densities used when scenario.json carries none (kg/m3 at the design point)
+DEFAULT_DENSITY = {"h2": 2.0, "n2": 25.0, "syngas": 8.0, "nh3_syngas": 25.0, "natural_gas": 20.0, "fuel_gas": 20.0,
+                   "steam": 15.0, "air": 12.0, "o2": 20.0, "nh3": 640.0, "water": 990.0}
+DEFAULT_PHASE = {"nh3": "liquid", "water": "liquid"}
+FRONT_K = 4.0  # fronts travel at real velocity / K (contract 4b)
+UTILITY_FLUIDS = ("water", "steam")
+UTILITY_STREAMS = ("air_to_iapa",)

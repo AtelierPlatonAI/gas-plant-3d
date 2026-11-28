@@ -10,9 +10,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BLENDER="${BLENDER:-$HOME/opt/blender-5.2.5-linux-x64/blender}"
-LAYOUT="${LAYOUT:-$ROOT/data/invista/layout.stub.json}"
+LAYOUT="${LAYOUT:-$ROOT/data/invista/layout.json}"
 GRAPH="${GRAPH:-$ROOT/data/invista/graph.json}"
-SCENARIO="${SCENARIO:-$ROOT/data/invista/scenario.stub.json}"
+SCENARIO="${SCENARIO:-$ROOT/data/invista/scenario.json}"
 PLAN="${PLAN:-}"
 OUT="$ROOT/out"
 JOBS="${JOBS:-$(nproc)}"

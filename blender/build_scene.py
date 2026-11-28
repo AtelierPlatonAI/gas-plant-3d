@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import animutil as AU  # noqa: E402
+import context as CTX  # noqa: E402
 import effects as FX  # noqa: E402
 import materials as M  # noqa: E402
 import pipes as PP  # noqa: E402
@@ -33,9 +34,9 @@ def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     root = HERE.parent
-    ap.add_argument("--layout", default=str(root / "data/invista/layout.stub.json"))
+    ap.add_argument("--layout", default=str(root / "data/invista/layout.json"))
     ap.add_argument("--graph", default=str(root / "data/invista/graph.json"))
-    ap.add_argument("--scenario", default=str(root / "data/invista/scenario.stub.json"))
+    ap.add_argument("--scenario", default=str(root / "data/invista/scenario.json"))
     ap.add_argument("--plan", default=None, help="scanned plot plan image (default: from layout ground.image)")
     ap.add_argument("--out", default=str(root / "out/invista.blend"))
     return ap.parse_args(argv)
@@ -65,6 +66,11 @@ def setup_scene_defaults(scene):
     e.use_shadows = True
     e.use_raytracing = True
     try:
+        e.shadow_ray_count = 2
+        e.shadow_step_count = 8
+    except Exception:
+        pass
+    try:
         e.ray_tracing_method = "SCREEN"
         e.fast_gi_method = "GLOBAL_ILLUMINATION"
         e.fast_gi_distance = 30.0
@@ -81,7 +87,7 @@ def setup_scene_defaults(scene):
         vs.look = "AgX - Medium High Contrast"
     except Exception:
         pass
-    vs.exposure = -0.35
+    vs.exposure = -0.45
     vs.gamma = 1.0
     try:
         bpy.context.preferences.system.anisotropic_filter = "FILTER_16"
@@ -89,11 +95,11 @@ def setup_scene_defaults(scene):
         pass
 
 
-def add_sun(coll, to_sun, strength=4.2):
+def add_sun(coll, to_sun, strength=4.6):
     ld = bpy.data.lights.new("sun", "SUN")
     ld.energy = strength
     ld.angle = math.radians(1.0)
-    ld.color = (1.0, 0.94, 0.84)
+    ld.color = (1.0, 0.92, 0.80)
     try:
         ld.use_shadow_jitter = True
         ld.shadow_filter_radius = 1.0
@@ -182,7 +188,7 @@ def build_camera(scene, coll, layout):
     cam_data = bpy.data.cameras.new("camera")
     cam_data.sensor_fit = "HORIZONTAL"
     cam_data.sensor_width = ST.SENSOR_W
-    cam_data.clip_start = 1.0
+    cam_data.clip_start = 4.0
     cam_data.clip_end = 40000.0
     cam_data.shift_y = ST.SHIFT_Y
     cam_data.dof.use_dof = False
@@ -194,7 +200,7 @@ def build_camera(scene, coll, layout):
     prev = None
     for fr in range(N_FRAMES):
         t = fr / FPS
-        target, dist, az, pitch, focal = pose(t)
+        target, dist, az, pitch, focal, shift = pose(t)
         pos = ST.cam_position(target, dist, az, pitch)
         fwd, right, up = ST.cam_axes(az, pitch)
         m = Matrix(((right[0], up[0], -fwd[0], pos[0]), (right[1], up[1], -fwd[1], pos[1]),
@@ -204,9 +210,11 @@ def build_camera(scene, coll, layout):
         cam.location = pos
         cam.rotation_euler = eul
         cam_data.lens = focal
+        cam_data.shift_y = shift
         cam.keyframe_insert("location", frame=fr)
         cam.keyframe_insert("rotation_euler", frame=fr)
         cam_data.keyframe_insert("lens", frame=fr)
+        cam_data.keyframe_insert("shift_y", frame=fr)
     return cam, keys
 
 
@@ -240,9 +248,11 @@ def main():
     add_sun(c_misc, to_sun)
 
     # ground and site
-    SITE.make_ground(c_site)
     ext = layout["ground"]["model_extent"]
-    SITE.make_gravel(c_site, ext)
+    SITE.make_ground(c_site, ext)
+    ctx_near, ctx_far = CTX.build_context(c_site, layout)
+    for ob in ctx_near:
+        key_rise(ob, 3.2, 1.0)
     M.make_pad_material()
     M.make_road_material()
     M.make_rail_material()

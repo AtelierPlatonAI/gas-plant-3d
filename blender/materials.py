@@ -30,6 +30,13 @@ SPECS = {
     "concrete": ("#D2CBBE", 0.9, 0.0, 0.07),
     "paper": ("#EFECE4", 0.9, 0.0, 0.0),
     "fog": ("#F4F6F8", 1.0, 0.0, 0.0),
+    "wagon_red": ("#8A3B2E", 0.6, 0.1, 0.05),
+    "wagon_grey": ("#6B7075", 0.6, 0.1, 0.05),
+    "wagon_black": ("#30343A", 0.5, 0.1, 0.03),
+    "tree": ("#4D6B33", 0.95, 0.0, 0.18),
+    "ctx_wall": ("#CFCBC2", 0.85, 0.0, 0.06),
+    "ctx_roof": ("#9A9C9E", 0.7, 0.0, 0.05),
+    "ctx_tank": ("#D9D8D2", 0.5, 0.1, 0.05),
 }
 
 
@@ -119,59 +126,176 @@ def build_standard_materials():
         standard_material(name, hx, r, m, nz)
 
 
-def make_ground_material(radius, haze_hex):
-    """Grass with large scale variation and a haze that fades the far ground to the sky colour."""
+def make_ground_material(extent, haze_hex):
+    """Fields as large parcels (darker natural greens, dry and ploughed patches, hedge lines), gravel inside
+    the process area with a noisy border, haze that fades the far ground to the sky colour."""
     mat, nt, bsdf = new_mat("mat_grass")
     set_in(bsdf, "Roughness", 0.95)
     set_in(bsdf, "Specular IOR Level", 0.2)
-    n_large = noise_tex(nt, 1 / 140.0, 3.0, 0.5)
-    n_mid = noise_tex(nt, 1 / 22.0, 4.0, 0.55)
-    n_fine = noise_tex(nt, 1.6, 5.0, 0.6)
+    g = nt.nodes.new("ShaderNodeNewGeometry")
+    # field parcels: rotated, slightly warped boxy cells
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Rotation"].default_value = (0.0, 0.0, 0.42)
+    nt.links.new(g.outputs["Position"], mp.inputs["Vector"])
+    warp = noise_tex(nt, 1 / 70.0, 2.0, 0.5, coords=mp.outputs["Vector"])
+    wsc = nt.nodes.new("ShaderNodeVectorMath")
+    wsc.operation = "SCALE"
+    wsc.inputs["Scale"].default_value = 45.0
+    nt.links.new(warp.outputs["Color"], wsc.inputs[0])
+    wad = nt.nodes.new("ShaderNodeVectorMath")
+    wad.operation = "ADD"
+    nt.links.new(mp.outputs["Vector"], wad.inputs[0])
+    nt.links.new(wsc.outputs[0], wad.inputs[1])
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.voronoi_dimensions = "3D"
+    vor.distance = "CHEBYCHEV"
+    vor.feature = "F1"
+    vor.inputs["Scale"].default_value = 1 / 240.0
+    vor.inputs["Randomness"].default_value = 0.9
+    nt.links.new(wad.outputs[0], vor.inputs["Vector"])
+    sepc = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(vor.outputs["Color"], sepc.inputs["Color"])
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.3
-    ramp.color_ramp.elements[0].color = hex_to_linear("#66883A")
-    ramp.color_ramp.elements[1].position = 0.7
-    ramp.color_ramp.elements[1].color = hex_to_linear("#8AA854")
-    # blend of the three noises
-    m1 = nt.nodes.new("ShaderNodeMath")
-    m1.operation = "MULTIPLY_ADD"
-    nt.links.new(n_large.outputs["Fac"], m1.inputs[0])
-    m1.inputs[1].default_value = 0.6
-    nt.links.new(n_mid.outputs["Fac"], m1.inputs[2])
-    m2 = nt.nodes.new("ShaderNodeMath")
-    m2.operation = "MULTIPLY_ADD"
-    nt.links.new(n_fine.outputs["Fac"], m2.inputs[0])
-    m2.inputs[1].default_value = 0.18
-    nt.links.new(m1.outputs[0], m2.inputs[2])
-    m3 = nt.nodes.new("ShaderNodeMath")
-    m3.operation = "MULTIPLY"
-    nt.links.new(m2.outputs[0], m3.inputs[0])
-    m3.inputs[1].default_value = 0.78
-    nt.links.new(m3.outputs[0], ramp.inputs["Fac"])
+    ce = ramp.color_ramp
+    ce.elements[0].position = 0.0
+    ce.elements[0].color = hex_to_linear("#4F6630")
+    ce.elements[1].position = 1.0
+    ce.elements[1].color = hex_to_linear("#8E8856")
+    for pos, hx in ((0.2, "#5E7536"), (0.4, "#6C8340"), (0.55, "#7C8E48"), (0.75, "#9A9558"), (0.88, "#7C6C4E")):
+        el = ce.elements.new(pos)
+        el.color = hex_to_linear(hx)
+    nt.links.new(sepc.outputs["Red"], ramp.inputs["Fac"])
+    # texture inside the fields: mid and fine noise darken or lighten
+    n_mid = noise_tex(nt, 1 / 30.0, 4.0, 0.55)
+    n_fine = noise_tex(nt, 1.4, 5.0, 0.6)
+    n_big = noise_tex(nt, 1 / 110.0, 3.0, 0.5)
+    mm = nt.nodes.new("ShaderNodeMath")
+    mm.operation = "MULTIPLY_ADD"
+    nt.links.new(n_fine.outputs["Fac"], mm.inputs[0])
+    mm.inputs[1].default_value = 0.25
+    nt.links.new(n_mid.outputs["Fac"], mm.inputs[2])
+    mm2 = nt.nodes.new("ShaderNodeMath")
+    mm2.operation = "MULTIPLY_ADD"
+    nt.links.new(n_big.outputs["Fac"], mm2.inputs[0])
+    mm2.inputs[1].default_value = 0.45
+    nt.links.new(mm.outputs[0], mm2.inputs[2])
+    shade = nt.nodes.new("ShaderNodeMapRange")
+    shade.clamp = True
+    shade.inputs["From Min"].default_value = 0.3
+    shade.inputs["From Max"].default_value = 1.0
+    shade.inputs["To Min"].default_value = 0.72
+    shade.inputs["To Max"].default_value = 1.12
+    nt.links.new(mm2.outputs[0], shade.inputs["Value"])
+    mx_tex = nt.nodes.new("ShaderNodeMix")
+    mx_tex.data_type = "RGBA"
+    mx_tex.blend_type = "MULTIPLY"
+    M_sock = sock
+    M_sock(mx_tex, "Factor_Float").default_value = 1.0
+    nt.links.new(ramp.outputs["Color"], M_sock(mx_tex, "A_Color"))
+    gray = nt.nodes.new("ShaderNodeCombineColor")
+    for ch in ("Red", "Green", "Blue"):
+        nt.links.new(shade.outputs["Result"], gray.inputs[ch])
+    nt.links.new(gray.outputs["Color"], M_sock(mx_tex, "B_Color"))
+    # hedge lines between parcels
+    vor2 = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor2.voronoi_dimensions = "3D"
+    vor2.feature = "DISTANCE_TO_EDGE"
+    vor2.inputs["Scale"].default_value = 1 / 240.0
+    vor2.inputs["Randomness"].default_value = 0.9
+    nt.links.new(wad.outputs[0], vor2.inputs["Vector"])
+    hedge = nt.nodes.new("ShaderNodeMapRange")
+    hedge.clamp = True
+    hedge.inputs["From Min"].default_value = 0.0035
+    hedge.inputs["From Max"].default_value = 0.0075
+    hedge.inputs["To Min"].default_value = 0.8
+    hedge.inputs["To Max"].default_value = 0.0
+    nt.links.new(vor2.outputs["Distance"], hedge.inputs["Value"])
+    mx_h = nt.nodes.new("ShaderNodeMix")
+    mx_h.data_type = "RGBA"
+    nt.links.new(hedge.outputs["Result"], M_sock(mx_h, "Factor_Float"))
+    nt.links.new(M_sock(mx_tex, "Result_Color"), M_sock(mx_h, "A_Color"))
+    M_sock(mx_h, "B_Color").default_value = hex_to_linear("#33481F")
+    # gravel inside the process area: signed distance to the rectangle + noise
+    (x0, y0), (x1, y1) = extent["min"], extent["max"]
+    cxr, cyr = (x0 + x1) / 2, (y0 + y1) / 2
+    hx, hy = (x1 - x0) / 2 + 14.0, (y1 - y0) / 2 + 14.0
+    sub = nt.nodes.new("ShaderNodeVectorMath")
+    sub.operation = "SUBTRACT"
+    sub.inputs[1].default_value = (cxr, cyr, 0.0)
+    nt.links.new(g.outputs["Position"], sub.inputs[0])
+    ab = nt.nodes.new("ShaderNodeVectorMath")
+    ab.operation = "ABSOLUTE"
+    nt.links.new(sub.outputs[0], ab.inputs[0])
+    sub2 = nt.nodes.new("ShaderNodeVectorMath")
+    sub2.operation = "SUBTRACT"
+    sub2.inputs[1].default_value = (hx, hy, 0.0)
+    nt.links.new(ab.outputs[0], sub2.inputs[0])
+    mxv = nt.nodes.new("ShaderNodeVectorMath")
+    mxv.operation = "MAXIMUM"
+    mxv.inputs[1].default_value = (0.0, 0.0, 0.0)
+    nt.links.new(sub2.outputs[0], mxv.inputs[0])
+    ln = nt.nodes.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    nt.links.new(mxv.outputs[0], ln.inputs[0])
+    n_edge = noise_tex(nt, 1 / 14.0, 3.0, 0.5)
+    ed = nt.nodes.new("ShaderNodeMath")
+    ed.operation = "MULTIPLY_ADD"
+    nt.links.new(n_edge.outputs["Fac"], ed.inputs[0])
+    ed.inputs[1].default_value = 16.0
+    nt.links.new(ln.outputs["Value"], ed.inputs[2])
+    gm = nt.nodes.new("ShaderNodeMapRange")
+    gm.clamp = True
+    gm.inputs["From Min"].default_value = 3.0
+    gm.inputs["From Max"].default_value = 14.0
+    gm.inputs["To Min"].default_value = 1.0
+    gm.inputs["To Max"].default_value = 0.0
+    nt.links.new(ed.outputs[0], gm.inputs["Value"])
+    # gravel colour
+    gn1 = noise_tex(nt, 0.35, 4.0, 0.5)
+    gn2 = noise_tex(nt, 6.0, 3.0, 0.6)
+    gr = nt.nodes.new("ShaderNodeValToRGB")
+    gr.color_ramp.elements[0].position = 0.35
+    gr.color_ramp.elements[0].color = hex_to_linear("#A39A8A")
+    gr.color_ramp.elements[1].position = 0.65
+    gr.color_ramp.elements[1].color = hex_to_linear("#BDB4A4")
+    gmm = nt.nodes.new("ShaderNodeMath")
+    gmm.operation = "MULTIPLY_ADD"
+    nt.links.new(gn2.outputs["Fac"], gmm.inputs[0])
+    gmm.inputs[1].default_value = 0.35
+    nt.links.new(gn1.outputs["Fac"], gmm.inputs[2])
+    gmm2 = nt.nodes.new("ShaderNodeMath")
+    gmm2.operation = "MULTIPLY"
+    nt.links.new(gmm.outputs[0], gmm2.inputs[0])
+    gmm2.inputs[1].default_value = 0.74
+    nt.links.new(gmm2.outputs[0], gr.inputs["Fac"])
+    mx_g = nt.nodes.new("ShaderNodeMix")
+    mx_g.data_type = "RGBA"
+    nt.links.new(gm.outputs["Result"], M_sock(mx_g, "Factor_Float"))
+    nt.links.new(M_sock(mx_h, "Result_Color"), M_sock(mx_g, "A_Color"))
+    nt.links.new(gr.outputs["Color"], M_sock(mx_g, "B_Color"))
     # haze by camera distance
     cam = nt.nodes.new("ShaderNodeCameraData")
     mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["From Min"].default_value = 700.0
-    mr.inputs["From Max"].default_value = 3200.0
+    mr.inputs["From Min"].default_value = 500.0
+    mr.inputs["From Max"].default_value = 6000.0
     mr.clamp = True
     nt.links.new(cam.outputs["View Distance"], mr.inputs["Value"])
     ss = nt.nodes.new("ShaderNodeMath")
-    ss.operation = "MULTIPLY"
+    ss.operation = "POWER"
     nt.links.new(mr.outputs["Result"], ss.inputs[0])
-    nt.links.new(mr.outputs["Result"], ss.inputs[1])
+    ss.inputs[1].default_value = 1.4
     mx = nt.nodes.new("ShaderNodeMix")
     mx.data_type = "RGBA"
-    nt.links.new(ss.outputs[0], sock(mx, "Factor_Float"))
-    nt.links.new(ramp.outputs["Color"], sock(mx, "A_Color"))
-    sock(mx, "B_Color").default_value = hex_to_linear(haze_hex)
-    nt.links.new(sock(mx, "Result_Color"), bsdf.inputs["Base Color"])
-    # fine bump
+    nt.links.new(ss.outputs[0], M_sock(mx, "Factor_Float"))
+    nt.links.new(M_sock(mx_g, "Result_Color"), M_sock(mx, "A_Color"))
+    M_sock(mx, "B_Color").default_value = hex_to_linear(haze_hex)
+    nt.links.new(M_sock(mx, "Result_Color"), bsdf.inputs["Base Color"])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.15
+    bump.inputs["Strength"].default_value = 0.2
     bump.inputs["Distance"].default_value = 0.05
     nt.links.new(n_fine.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    mat["export"] = {"color": "#7E9A55", "roughness": 0.95, "metallic": 0.0}
+    mat["export"] = {"color": "#6B8A3A", "roughness": 0.95, "metallic": 0.0}
     return mat
 
 
@@ -386,7 +510,7 @@ def make_rail_material():
 # ----------------------------------------------------------------------------
 
 
-def build_world(scene, sun_dir_to_sun, sky_strength=0.28):
+def build_world(scene, sun_dir_to_sun, sky_strength=0.22):
     """Physical sky (Nishita) with the sun disc off (the sun lamp does the direct light)."""
     world = bpy.data.worlds.new("World")
     scene.world = world
