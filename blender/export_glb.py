@@ -26,7 +26,7 @@ import story as ST  # noqa: E402
 from common import FPS, load_json, hex_to_linear, FLUID_COLORS, visual_diameter  # noqa: E402
 
 MAX_BYTES = 8 * 1024 * 1024
-SNAPSHOT_T = 6.0
+SNAPSHOT_T = 10.0  # every object has risen by then (the rise ends after 6 s for some areas)
 PREFIXES = ("ctx_", "eq_", "pipe_", "rack_", "road_", "rail_", "pad_", "fence_", "flame_", "fog_", "plume_", "label_")
 
 
@@ -116,7 +116,7 @@ def main():
     glb = out_dir / "scene.glb"
     bpy.ops.export_scene.gltf(
         filepath=str(glb), export_format="GLB", use_selection=True, export_apply=True, export_yup=True,
-        export_cameras=False, export_lights=False, export_animations=False, export_materials="EXPORT",
+        export_cameras=False, export_lights=False, export_animations=False, export_current_frame=True, export_materials="EXPORT",
         export_texcoords=True, export_normals=True, export_extras=False,
         export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=7,
         export_draco_position_quantization=14, export_draco_normal_quantization=10,
