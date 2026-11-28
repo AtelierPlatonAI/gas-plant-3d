@@ -19,7 +19,7 @@ SUN_TRUE_AZIMUTH_DEG = 135.0
 
 # Contract section 5: video time -> simulation time
 TIMELINE_VIDEO = [0.0, 6.0, 10.0, 11.5, 16.0, 21.0, 24.0, 26.0]
-TIMELINE_SIM = [0.0, 0.0, 240.0, 300.0, 400.0, 1100.0, 1600.0, 2400.0]
+TIMELINE_SIM = [0.0, 0.0, 240.0, 300.0, 370.0, 1100.0, 1600.0, 2400.0]
 
 FLUID_COLORS = {
     "air": "#9CCBEA", "o2": "#4DB6B0", "n2": "#2F6BD8", "natural_gas": "#D4A12A",

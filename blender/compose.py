@@ -244,7 +244,7 @@ def label_status(ctx, node, sim_t):
         r = sc.unit("ASU", "running")
         if r is None:
             return None
-        on = sc.at(r, sim_t) > 0.5
+        on = sc.at(r, sim_t) > 0.95
         return ((60, 170, 90), f"en{NBSP}marche") if on else ((214, 48, 40), f"à{NBSP}l’arrêt")
     if node == "N2_BACKUP":
         r = sc.unit("N2_BACKUP", "running")
@@ -375,7 +375,7 @@ def plan_labels(ctx, frames):
 def draw_labels(canvas, ctx, fr):
     items = ctx.plan.get(fr, []) if ctx.plan else []
     for it in items:
-        al = it["al"] * smoothstep(it.get("vis_s", it["vis"]) * 1.4 - 0.2)
+        al = it["al"] * smoothstep((it.get("vis_s", it["vis"]) - 0.5) * 2.0)
         if al <= 0.01:
             continue
         w, h = it["w"], it["h"]

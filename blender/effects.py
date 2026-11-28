@@ -159,7 +159,7 @@ def make_glow_material():
     pw = nt.nodes.new("ShaderNodeMath")
     pw.operation = "POWER"
     nt.links.new(ab.outputs[0], pw.inputs[0])
-    pw.inputs[1].default_value = 2.4
+    pw.inputs[1].default_value = 4.5
     oi = nt.nodes.new("ShaderNodeObjectInfo")
     m2 = nt.nodes.new("ShaderNodeMath")
     m2.operation = "MULTIPLY"
@@ -168,7 +168,7 @@ def make_glow_material():
     m3 = nt.nodes.new("ShaderNodeMath")
     m3.operation = "MULTIPLY"
     nt.links.new(m2.outputs[0], m3.inputs[0])
-    m3.inputs[1].default_value = 0.42
+    m3.inputs[1].default_value = 0.11
     nt.links.new(m3.outputs[0], mix.inputs[0])
     set_blended(mat)
     return mat

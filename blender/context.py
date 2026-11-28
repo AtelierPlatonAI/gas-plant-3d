@@ -81,7 +81,7 @@ def build_context(coll, layout, seed=7):
 
     near_t, far_t = MB(), MB()
     from mesh_builder import p_ellipsoid
-    blob = p_ellipsoid(1.0, 1.0, 0.85, seg=8, rings=4)
+    blob = p_ellipsoid(1.0, 1.0, 0.85, seg=14, rings=8)
 
     def tree(tb, x, y, r):
         h = r * rnd.uniform(1.4, 1.9)
