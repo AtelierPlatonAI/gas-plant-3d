@@ -296,7 +296,8 @@ class Plant:
         flows = {c.Name: float(c.MolarFlow or 0.0) * 3.6 for c in ms.Phases[0].Compounds.Values}  # kmol/h
         mass_kg_h = float(p.massflow or 0.0) * 3600.0
         total = sum(flows.values())
-        return {"T_c": float(p.temperature or 273.15) - 273.15, "P_bar": float(p.pressure or 0.0) / 1e5,
+        rho = float(p.density or 0.0)
+        return {"rho": rho, "T_c": float(p.temperature or 273.15) - 273.15, "P_bar": float(p.pressure or 0.0) / 1e5,
                 "kmol_h": total, "t_h": mass_kg_h / 1000.0, "mol": flows,
                 "x": {k: (v / total if total > 0 else 0.0) for k, v in flows.items()}}
 
@@ -340,7 +341,7 @@ class Plant:
         tags = ["NG_FEED", "PROCESS_STEAM", "REFORMED_GAS", "SHIFTED_GAS", "PSA_FEED", "PROCESS_CONDENSATE",
                 "H2_PRODUCT", "PSA_OFFGAS", "H2_TO_SYNTHESIS", "H2_EXPORT", "AIR", "N2_HEADER", "O2_PRODUCT",
                 "ASU_VENT", "FRESH_GAS", "CONVERTER_FEED", "CONVERTER_OUT", "CHILLED", "NH3_PRODUCT", "PURGE_GAS",
-                "RECYCLE_RETURN", "LOOP_GAS", "HOT_FEED", "PREREF_OUT", "COOLED_1", "COOLED_2", "COLD_GAS"]
+                "RECYCLE_RETURN", "LOOP_GAS", "FRESH_COLD", "HOT_FEED", "PREREF_OUT", "COOLED_1", "COOLED_2", "COLD_GAS"]
         out = {"streams": {t: self.stream(t) for t in tags}}
         d = {t: self.duty_mw(t) for t in ["FEED_PREHEAT", "PREREFORMER", "REFORMER", "WHB_1", "HT_SHIFT", "WHB_2",
                                            "LT_SHIFT", "GAS_COOLER", "N2_COMPRESSOR", "N2_COOLER",

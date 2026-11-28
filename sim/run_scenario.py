@@ -302,7 +302,7 @@ def build_streams(maps, sim):
     add("h2_to_flare", sim["fl"] * mw, "python", c["fl_max"] * mw, 40.0, 2.0)
 
     # ---- ammonia loop
-    add("nh3_syngas", sim["s"] * mw + sim["fn"] * c["mw_n2"] / 1000.0, "scaled", None, 40.0, s["FRESH_GAS"]["P_bar"] + 2.0)
+    add("nh3_syngas", sim["s"] * mw + sim["fn"] * c["mw_n2"] / 1000.0, "scaled", None, 40.0, s["FRESH_COLD"]["P_bar"])
     add("startup_heat", np.zeros(n), "python", 5.0)
     nh3_t_h = syn("nh3_t_h")
     refrig_t_h = syn("chiller_mw") * 1000.0 / DH_LATENT_NH3_KJ_KG * 3.6
@@ -336,10 +336,66 @@ def build_streams(maps, sim):
     cooling_mw = h2("gas_cooler_mw", l_h2) + syn("cooling_mw") + syn("chiller_mw") + shaft_refrig_mw
     add("river_water", cooling_mw * 1000.0 / DH_EVAP_WATER_KJ_KG * 3.6 * COOLING_MAKEUP_FACTOR, "scaled")
     add("air_to_iapa", np.full(n, IAPA_AIR_T_H), "python")
+    add_phase_density(out, s)
     derived = dict(firing_mw=firing_mw, offgas_mw=offgas_mw, purge_mw=purge_mw, sb_mw=sb_mw, ng_fuel_mw=ng_fuel_mw,
                    nh3_t_d=nh3_t_h * 24.0, steam_raised=steam_raised, ng_t_h=ng_t_h, cooling_mw=cooling_mw,
                    proc_nom=proc_nom)
     return out, derived
+
+
+# ------------------------------------------------------------------ phase and density (contract 4b)
+def add_phase_density(out, s):
+    """phase (gas or liquid, steam counts as gas) and density_kg_m3 at the design point and at the link T and P.
+
+    Links computed from a DWSIM stream use its density (rescaled to the link T and P with the same compressibility
+    when the link conditions differ). Other links use a reasonable physical value (ideal gas, steam tables, liquids)."""
+    def dw(tag, t_c=None, p_bar=None):
+        v = s[tag]
+        rho = v["rho"]
+        if t_c is not None and p_bar is not None:
+            rho *= (p_bar / v["P_bar"]) * (v["T_c"] + 273.15) / (t_c + 273.15)
+        return rho
+
+    table = {
+        "air_to_asu": ("gas", dw("AIR", 30.0, 1.0)),
+        "o2_export": ("gas", dw("O2_PRODUCT")),
+        "n2_to_syngas_comp": ("gas", dw("N2_HEADER")),
+        "n2_backup": ("gas", dw("N2_HEADER", 15.0, 24.0)),
+        "ng_feed": ("gas", dw("NG_FEED")),
+        "desulf_to_reformer": ("gas", dw("NG_FEED", 380.0, 29.0)),
+        "ng_fuel": ("gas", dw("NG_FEED", 25.0, 4.0)),
+        "high_btu_offgas": ("gas", dw("NG_FEED", 25.0, 4.0)),
+        "reformed_gas": ("gas", dw("REFORMED_GAS")),
+        "shifted_gas": ("gas", dw("PSA_FEED")),
+        "h2_export": ("gas", dw("H2_PRODUCT", 40.0, 26.0)),
+        "psa_offgas": ("gas", dw("PSA_OFFGAS", 40.0, 1.5)),
+        "h2_spillback": ("gas", dw("H2_PRODUCT", 40.0, 26.0)),
+        "h2_to_syngas_comp": ("gas", dw("H2_PRODUCT", 40.0, 26.0)),
+        "h2_to_flare": ("gas", dw("H2_PRODUCT", 40.0, 2.0)),
+        "nh3_syngas": ("gas", dw("FRESH_COLD")),
+        "startup_heat": ("gas", dw("FRESH_COLD", 400.0, s["FRESH_COLD"]["P_bar"])),
+        "nh3_to_refrig": ("liquid", dw("NH3_PRODUCT")),
+        "refrig_to_nh3": ("liquid", 682.0),            # saturated liquid ammonia at -33 C
+        "nh3_export": ("liquid", 682.0),
+        "nh3_to_recovery": ("gas", dw("PURGE_GAS")),
+        "recovery_to_nh3": ("liquid", 610.0),          # liquid ammonia at 20 C
+        "nh3_fuel_gas": ("gas", dw("PURGE_GAS", 40.0, 4.0)),
+        "nh3_synth_to_reformer": ("gas", 20.1),        # saturated steam, 40 bar
+        "nh3_to_flare": ("gas", 0.9),                  # ammonia vapour, 1.3 bar, 20 C
+        "reformer_steam": ("gas", 10.9),               # superheated steam, 40 bar, 540 C
+        "steam_export": ("gas", 10.9),
+        "bfw_to_reformer": ("liquid", 951.0),          # boiler feed water, 110 C
+        "bfw_to_nh3_synth": ("liquid", 951.0),
+        "polish_to_bfw": ("liquid", 985.0),
+        "ro_water": ("liquid", 997.0),
+        "condensate": ("liquid", 980.0),
+        "river_water": ("liquid", 997.0),
+        "air_to_iapa": ("gas", 1.15),                  # ambient air, 1 bar, 30 C
+    }
+    assert set(table) == set(out), f"phase table mismatch: {set(out) ^ set(table)}"
+    for sid, (phase, rho) in table.items():
+        out[sid]["phase"] = phase
+        out[sid]["density_kg_m3"] = round(float(rho), 3)
 
 
 # ------------------------------------------------------------------ events
