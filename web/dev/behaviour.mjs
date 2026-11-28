@@ -48,6 +48,21 @@ const pipeState = (page, id) => page.evaluate((i) => { const p = window.__plant.
   const fl = await page.evaluate(() => window.__plant.flames);
   check('flame visible while H2 flares', fl.find((f) => f.node === 'H2_FLARE').visible, JSON.stringify(fl));
   check('fog activity follows n2_backup', (await page.evaluate(() => window.__plant.fogActivity)) > 0.5);
+  // Front speed: dB/dt (per simulated second) must equal velocity / K / length, with K = 4.
+  {
+    await page.evaluate(() => { window.__plant.pause(); window.__plant.setSpeed(30); window.__plant.setTime(420, true); });
+    await page.waitForTimeout(250);
+    await page.evaluate(() => { const p = window.__plant.pipes.find((q) => q.id === 'n2_backup'); p.A = 0; p.B = 0; });
+    const r = await page.evaluate(async () => {
+      const P = window.__plant; const p = P.pipes.find((q) => q.id === 'n2_backup');
+      P.play(); const t0 = P.t; const B0 = p.B;
+      await new Promise((res) => setTimeout(res, 1000));
+      const dt = P.t - t0, dB = p.B - B0; P.pause();
+      const velocity = Math.max(p.lastFlow, 0.05 * p.design) * (1000 / 3600) / (p.density * p.area);
+      return { measured: dB / dt, expected: velocity / 4 / p.length, dB, dt, velocity };
+    });
+    check('front speed = v / K (K = 4)', r.dB > 0 && Math.abs(r.measured / r.expected - 1) < 0.2, JSON.stringify(r));
+  }
   // end: flame out
   await page.evaluate(() => { window.__plant.pause(); window.__plant.setTime(2300, true); });
   await page.waitForTimeout(400);
