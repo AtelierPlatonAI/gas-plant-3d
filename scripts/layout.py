@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GRAPH = os.path.join(ROOT, "data/invista/graph.json")
+SCENARIO_DEFAULT = os.path.join(ROOT, "data/invista/scenario.json")
 MEAS = os.path.join(ROOT, "data/invista/plot_measures.json")
 OUT_LAYOUT = os.path.join(ROOT, "data/invista/layout.json")
 PLAN = os.path.join(ROOT, "data/invista/drawings/plot_plan_p24.png")
@@ -31,24 +32,29 @@ LOCAL_STREAMS = {"air_to_asu", "air_to_iapa", "river_water"}   # short runs insi
 SKIP_STREAMS = {"power_in"}
 ANCHOR_GAP = 1.2          # m between an object face and its pipe attachment
 LANE_STEP = 0.5           # candidate lane spacing across the rack width, m
-CLEARANCE = 0.05          # minimal free gap between two pipes, m
+CLEARANCE = 0.3           # minimal free gap between two pipes (lane spacing >= diameter + 0.3 m), m
 OBJ_MARGIN = 0.25         # minimal free gap between a pipe and an equipment, m
 Z_LOCAL = 4.0             # level of the short local runs, m
 LEVELS_PREF_COST = 0.4    # small cost per rack level index (prefers low levels)
 
-# pipe diameters (m): by stream id, else by fluid
-DIAMETER_BY_STREAM = {
-    "air_to_asu": 0.9, "air_to_iapa": 0.3, "o2_export": 0.5, "n2_to_syngas_comp": 0.5, "n2_backup": 0.2,
-    "ng_feed": 0.5, "desulf_to_reformer": 0.5, "ng_fuel": 0.4, "high_btu_offgas": 0.3,
-    "reformed_gas": 0.9, "shifted_gas": 0.8, "h2_export": 0.5, "psa_offgas": 0.5, "h2_spillback": 0.2,
-    "h2_to_syngas_comp": 0.5, "h2_to_flare": 0.4, "nh3_syngas": 0.8, "startup_heat": 0.3,
-    "nh3_to_refrig": 0.4, "refrig_to_nh3": 0.4, "nh3_export": 0.3, "nh3_to_recovery": 0.2,
-    "recovery_to_nh3": 0.2, "nh3_fuel_gas": 0.25, "nh3_synth_to_reformer": 0.5, "nh3_to_flare": 0.25,
-    "reformer_steam": 0.6, "steam_export": 0.6, "bfw_to_reformer": 0.25, "bfw_to_nh3_synth": 0.2,
-    "polish_to_bfw": 0.25, "ro_water": 0.3, "condensate": 0.2, "river_water": 0.6,
-}
-DIAMETER_BY_FLUID = {"air": 0.5, "o2": 0.5, "n2": 0.4, "natural_gas": 0.5, "fuel_gas": 0.3, "syngas": 0.8,
-                     "h2": 0.5, "nh3_syngas": 0.8, "nh3": 0.3, "steam": 0.5, "water": 0.3}
+# pipe sizing (contract 4b): d = sqrt(4 Q / (pi v)), Q = design mass flow / density,
+# v = 20 m/s gas, 30 m/s steam, 2 m/s liquid; clamped to [0.1, 1.2] m, then rounded to the nearest usual DN
+VELOCITY = {"gas": 20.0, "steam": 30.0, "liquid": 2.0}
+D_MIN, D_MAX = 0.1, 1.2
+DN_MM = [100, 125, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000, 1200]
+NETWORKS = {"h2": ["h2_export", "h2_to_syngas_comp", "h2_spillback", "h2_to_flare"],
+            "n2": ["n2_to_syngas_comp", "n2_backup"]}
+
+
+def pipe_diameter(stream, sc):
+    """Returns (raw diameter, rounded DN diameter) in metres."""
+    v = VELOCITY["steam"] if stream["fluid"] == "steam" else VELOCITY[sc["phase"]]
+    q = sc["design_mass_flow_t_h"] / 3.6 / sc["density_kg_m3"]
+    raw = math.sqrt(4 * q / (math.pi * v))
+    raw = min(max(raw, D_MIN), D_MAX)
+    dn = min(DN_MM, key=lambda x: abs(x - raw * 1000))
+    return raw, dn / 1000.0
+
 
 # fluid colours of spec/art_direction.md (used for the review images)
 FLUID_COLOR = {"air": "#9CCBEA", "o2": "#4DB6B0", "n2": "#2F6BD8", "natural_gas": "#D4A12A", "fuel_gas": "#B9783A",
@@ -236,6 +242,7 @@ def box_dist(lo1, hi1, lo2, hi2):
 class Router:
     def __init__(self, objects, levels, rack_y, lane_halfwidth, bl_halfwidth):
         self.levels = levels
+        self.lane_half = lane_halfwidth
         self.rack_y = rack_y
         self.lane_offsets = [round(o, 3) for o in np.arange(-lane_halfwidth, lane_halfwidth + 1e-9, LANE_STEP)]
         self.bl_halfwidth = bl_halfwidth
@@ -295,6 +302,8 @@ class Router:
         for stage in (0, 1):
             for li, z in enumerate(self.levels):
                 for off in self.lane_offsets:
+                    if abs(off) + diameter / 2 > self.lane_half - 0.1:      # the pipe must stay inside the rack width
+                        continue
                     lane_y = self.rack_y + off
                     if stage == 0:
                         combos = [(f, f) for f in fz]
@@ -335,7 +344,7 @@ class Router:
         self.routes[sid] = {"points": pts, "diameter": diameter, "boxes": seg_boxes(pts, diameter / 2)}
 
 
-def slot_offsets(diameters, gap=0.1):
+def slot_offsets(diameters, gap=0.4):
     """Offsets of side by side pipes (largest in the middle, then alternately right and left)."""
     order = sorted(range(len(diameters)), key=lambda i: (-diameters[i], i))
     offs = [0.0] * len(diameters)
@@ -355,8 +364,18 @@ def slot_offsets(diameters, gap=0.1):
 
 # ------------------------------------------------------------------------------------------- main
 def main():
+    scenario_path = sys.argv[1] if len(sys.argv) > 1 else SCENARIO_DEFAULT
     graph = json.load(open(GRAPH))
     meas = json.load(open(MEAS))
+    scenario = json.load(open(scenario_path))
+    diameters = {}
+    log(f"== Pipe sizing from {os.path.relpath(scenario_path, ROOT)}")
+    for st in graph["streams"]:
+        if st["id"] in SKIP_STREAMS:
+            continue
+        raw, dn = pipe_diameter(st, scenario["streams"][st["id"]])
+        diameters[st["id"]] = dn
+        log(f"   {st['id']:<22s} raw {raw:5.3f} m -> DN{int(dn * 1000)}")
     aff, residual, outliers = calibrate(graph, meas)
     tn = true_north_deg(meas)
     log(f"== True north: {tn:.1f} deg clockwise from plant north (arrows of the drawing)")
@@ -396,7 +415,7 @@ def main():
     ext = rack_by_id["rack_west_ext"]
     bl_rack = rack_by_id["rack_bl"]
     rack_y = main["polyline"][0][1]
-    lane_half = min(main["width"], ext["width"]) / 2 - 0.4
+    lane_half = min(main["width"], ext["width"]) / 2
     bl_half = bl_rack["width"] / 2 - 0.4
     levels = main["levels"]
 
@@ -484,7 +503,7 @@ def main():
     stream_by_id = {s["id"]: s for s in streams}
 
     def stream_diameter(s):
-        return DIAMETER_BY_STREAM.get(s["id"], DIAMETER_BY_FLUID.get(s["fluid"], 0.3))
+        return diameters[s["id"]]
 
     # x offset of every pipe leaving or entering an anchor, so that risers never overlap.
     # Grouped by anchor object (the battery limit is shared by all the boundary nodes).
@@ -497,8 +516,6 @@ def main():
         members = sorted(members, key=lambda m: (m[1], m[0]))
         is_bl = obj_id == "SITE_BL"
         offs = slot_offsets([stream_diameter(stream_by_id[m[1]]) for m in members])
-        if is_bl:
-            offs = [max(-bl_half, min(bl_half, o)) for o in offs]
         for m, off in zip(members, offs):
             slot[m] = off
 
@@ -550,8 +567,16 @@ def main():
         if s["id"] in SKIP_STREAMS:
             continue
         rt = router.routes[s["id"]]
+        length = float(np.abs(np.diff(np.asarray(rt["points"], float), axis=0)).sum())
         routes.append({"stream": s["id"], "fluid": s["fluid"],
-                       "points": [[round(v, 2) for v in p] for p in rt["points"]], "diameter": rt["diameter"]})
+                       "points": [[round(v, 2) for v in p] for p in rt["points"]], "diameter": rt["diameter"],
+                       "length_m": round(length, 1)})
+    networks = {}
+    for name, sids in NETWORKS.items():
+        rs = [r for r in routes if r["stream"] in sids]
+        networks[name] = {"streams": sids, "length_m": round(sum(r["length_m"] for r in rs), 1),
+                          "volume_m3": round(sum(r["length_m"] * math.pi * r["diameter"] ** 2 / 4 for r in rs), 2)}
+        log(f"   network {name}: {networks[name]['length_m']} m, {networks[name]['volume_m3']} m3")
 
     # --------------------------------------------------------------------------- output
     ordered_objects = [{k: v for k, v in o.items() if not k.startswith("_")} for o in objects]
@@ -564,6 +589,7 @@ def main():
         "objects": ordered_objects,
         "anchors": anchors,
         "routes": routes,
+        "networks": networks,
     }
 
     ok = run_checks(layout, graph, router, by_id)
@@ -637,11 +663,21 @@ def run_checks(layout, graph, router, by_id):
         a_from, a_to = (layout["anchors"][n]["point"] for n in stream_ends[r["stream"]])
         if np.hypot(*(pts[0][:2] - np.array(a_from[:2]))) > 6.0 or np.hypot(*(pts[-1][:2] - np.array(a_to[:2]))) > 6.0:
             endpoint_bad.append(r["stream"])
-        if not 0.15 <= r["diameter"] <= 0.9:
+        if not D_MIN - 1e-9 <= r["diameter"] <= D_MAX + 1e-9:
             diam_bad.append(r["stream"])
+    rack = {r["id"]: r for r in layout["site"]["pipe_rack"]}
+    half = min(rack["rack_main"]["width"], rack["rack_west_ext"]["width"]) / 2
+    ry = rack["rack_main"]["polyline"][0][1]
+    wide_bad = []
+    for r in layout["routes"]:
+        pts = np.array(r["points"], float)
+        runs = [(abs(q[0] - p[0]), p[1]) for p, q in zip(pts[:-1], pts[1:]) if seg_axis(p, q) == 0]
+        if runs and r["stream"] not in LOCAL_STREAMS and abs(max(runs)[1] - ry) + r["diameter"] / 2 > half:
+            wide_bad.append(r["stream"])
+    check("rack lanes fit in the rack width (spacing between pipes >= 0.3 m is tested below)", not wide_bad, str(wide_bad))
     check("route segments are orthogonal (parallel to x, y or z)", not ortho_bad, str(ortho_bad))
     check("route ends sit at the anchors of their nodes", not endpoint_bad, str(endpoint_bad))
-    check("diameters within 0.15 to 0.9 m", not diam_bad, str(diam_bad))
+    check("diameters within 0.1 to 1.2 m", not diam_bad, str(diam_bad))
 
     # shared lanes and pipe collisions
     segs = []
