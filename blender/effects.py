@@ -290,9 +290,9 @@ def make_puff_material(name, amount_keys=None, tint="#F6F8FA", base_alpha=0.5, s
     nz.inputs["Detail"].default_value = 3.0
     nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
     nm = nt.nodes.new("ShaderNodeMapRange")
-    nm.inputs["From Min"].default_value = 0.3
-    nm.inputs["From Max"].default_value = 0.7
-    nm.inputs["To Min"].default_value = 0.35
+    nm.inputs["From Min"].default_value = 0.25
+    nm.inputs["From Max"].default_value = 0.8
+    nm.inputs["To Min"].default_value = 0.3
     nm.inputs["To Max"].default_value = 1.0
     nm.clamp = True
     nt.links.new(nz.outputs["Fac"], nm.inputs["Value"])
@@ -329,7 +329,7 @@ def puff_mesh():
 
 
 def add_puffs(coll, parent, mat, count, region, life_s, drift, rise, s0, s1, peak_alpha, seed,
-              center=(0.0, 0.0, 0.0), duration_s=26.0):
+              center=(0.0, 0.0, 0.0), duration_s=26.0, stretch=(1.0, 1.0, 1.0), rot_z=0.0):
     """Looping puffs: each puff lives `life_s`, drifting by `drift` (Vector, m/s) and rising at `rise` m/s,
     growing from s0 to s1 and fading in and out. amount_at(t) in 0..1 skips puffs when the effect is off."""
     rnd = random.Random(seed)
@@ -342,6 +342,7 @@ def add_puffs(coll, parent, mat, count, region, life_s, drift, rise, s0, s1, pea
         coll.objects.link(ob)
         ob.parent = parent
         no_shadow(ob)
+        ob.rotation_euler = (0.0, 0.0, math.radians(rot_z))
         phase = rnd.random() * life_s
         x = center[0] + rnd.uniform(-region[0], region[0])
         y = center[1] + rnd.uniform(-region[1], region[1])
@@ -360,7 +361,7 @@ def add_puffs(coll, parent, mat, count, region, life_s, drift, rise, s0, s1, pea
                 ob.location = p
                 ob.keyframe_insert("location", frame=fr)
                 sc = s0 + (s1 - s0) * ff
-                ob.scale = (sc, sc, sc)
+                ob.scale = (sc * stretch[0], sc * stretch[1], sc * stretch[2])
                 ob.keyframe_insert("scale", frame=fr)
                 ob.color = (1, 1, 1, alpha)
                 ob.keyframe_insert("color", index=3, frame=fr)

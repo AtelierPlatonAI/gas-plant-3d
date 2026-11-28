@@ -333,6 +333,7 @@ def add_flare_effect(coll, tip, o, scen):
 
 
 def add_fog_effect(coll, empty, o, scen):
+    """Low fog of the ambient vaporisers: flat, wide and slow, spreading along the ground."""
     amount = [(0, 0.0)]
     if scen is not None:
         flow = scen.stream_flow("n2_backup")
@@ -342,26 +343,27 @@ def add_fog_effect(coll, empty, o, scen):
             for s, v in zip(scen.t, flow):
                 tv = video_of_sim(s) if s > 0 else 6.0
                 amount.append((tv * FPS, clamp(v / ref)))
-    mat = FX.make_puff_material("mat_fog_" + o["id"], amount, "#F7F9FB", base_alpha=0.55, soft=1.4)
+    mat = FX.make_puff_material("mat_fog_" + o["id"], amount, "#F7F9FB", base_alpha=0.5, soft=0.9)
     sx, sy = o["size"][0], o["size"][1]
     wind = FX.WIND
-    FX.add_puffs(coll, empty, mat, 26, (sx / 2 + 0.5, sy / 2 + 0.5, 1.6), 5.5, Vector((wind.x, wind.y, 0)) * 0.7,
-                 0.12, 2.0, 4.8, 0.55, seed=11)
+    FX.add_puffs(coll, empty, mat, 34, (sx / 2 + 3.0, sy / 2 + 3.0, 0.8), 7.0, Vector((wind.x, wind.y, 0)) * 0.9,
+                 0.03, 3.5, 9.0, 0.4, seed=11, center=(0.0, 0.0, -0.6), stretch=(1.7, 1.2, 0.26), rot_z=45.0)
 
 
 def add_plume_effect(coll, empty, o):
-    mat = FX.make_puff_material("mat_plume_" + o["id"], None, "#F4F6F8", base_alpha=0.5, soft=1.2)
+    """Continuous translucent plume: many soft, stretched streaks along the wind."""
+    mat = FX.make_puff_material("mat_plume_" + o["id"], None, "#F4F6F8", base_alpha=0.42, soft=0.8)
     n = max(1, int((o.get("params") or {}).get("cells", 4)))
     sx = o["size"][0]
     cw = sx / n
     rot = math.radians(o.get("rotation_deg", 0.0))
     for i in range(n):
         xl = -sx / 2 + (i + 0.5) * cw
-        # offset of the stack relative to the empty, in the plant frame (the empty sits above the row centre)
         off = Vector((xl * math.cos(rot), xl * math.sin(rot), 0.0))
         wind = FX.WIND
-        FX.add_puffs(coll, empty, mat, 7, (cw * 0.12, cw * 0.12, 0.5), 7.0, Vector((wind.x, wind.y, 0)) * 1.5,
-                     2.4, 2.5, 11.0, 0.42, seed=100 + i, center=(off.x, off.y, -2.5))
+        FX.add_puffs(coll, empty, mat, 16, (cw * 0.1, cw * 0.1, 0.4), 9.0, Vector((wind.x, wind.y, 0)) * 2.0,
+                     1.6, 2.2, 8.5, 0.30, seed=100 + i, center=(off.x, off.y, -2.5), stretch=(2.8, 1.0, 0.8),
+                     rot_z=45.0)
 
 
 main()

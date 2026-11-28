@@ -13,9 +13,9 @@ def main():
     ap.add_argument("--raw", required=True)
     ap.add_argument("--comp", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--poster-t", type=float, default=9.0)
+    ap.add_argument("--poster-t", type=float, default=17.0)
     ap.add_argument("--poster-center-y", type=float, default=0.52, help="vertical centre of the crop (fraction)")
-    ap.add_argument("--thumb-t", type=float, default=9.0)
+    ap.add_argument("--thumb-t", type=float, default=17.0)
     a = ap.parse_args()
     raw = Image.open(Path(a.raw) / f"raw_{int(round(a.poster_t * FPS)):04d}.png").convert("RGB")
     w, h = raw.size

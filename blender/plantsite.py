@@ -103,7 +103,7 @@ def make_rail(coll, rail):
                     continue
                 ang = math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))
                 c = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, Z_BALLAST + 0.1)
-                b.box(c, (seglen, 0.2, 0.2), "rail", bevel=0.03, rot_z=ang)
+                b.box(c, (seglen, 0.3, 0.26), "rail", bevel=0.05, rot_z=ang)
     me = b.to_mesh(nm + "_steel")
     steel = add_obj(coll, nm + "_steel", me)
     return ballast, steel

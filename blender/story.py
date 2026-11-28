@@ -25,6 +25,21 @@ CAPTION_RAMP = "On baisse le reformeur : la torchère s’éteint"
 END_LINE_1 = "Simulation DWSIM sur un plan public · valeurs plausibles, pas l’usine réelle"
 END_LINE_2 = "atelier-platon.ai"
 
+NODE_NAMES_FR = {
+    "ASU": "S\u00e9paration d\u2019air", "N2_BACKUP": "Secours azote", "DESULF": "D\u00e9sulfuration",
+    "REFORMER": "Reformeur", "CO_SHIFT": "Conversion du CO", "PSA": "PSA", "H2_FLARE": "Torch\u00e8re H\u2082",
+    "SYNGAS_COMP": "Compression du gaz de synth\u00e8se", "NH3_SYNTH": "Synth\u00e8se d\u2019ammoniac",
+    "NH3_STARTUP_HEATER": "R\u00e9chauffeur de d\u00e9marrage", "REFRIG": "R\u00e9frig\u00e9ration",
+    "NH3_RECOV": "R\u00e9cup\u00e9ration NH\u2083", "NH3_FLARE": "Torch\u00e8re NH\u2083",
+    "STEAM_TURB": "Turbines \u00e0 vapeur", "BFW": "Eau de chaudi\u00e8re", "POLISH": "Traitement de l\u2019eau",
+    "COOLING_WATER": "Tour de refroidissement", "IA_PA": "Air instruments", "SUBSTATION": "Poste \u00e9lectrique",
+}
+
+
+def node_name_fr(node, fallback=""):
+    return NODE_NAMES_FR.get(node, fallback)
+
+
 NODE_DESCRIPTIONS = {
     "ASU": "Sépare l’air en azote et en oxygène à très basse température (boîte froide).",
     "N2_BACKUP": "Azote liquide stocké puis vaporisé à l’air ambiant quand la séparation d’air s’arrête.",
@@ -61,7 +76,7 @@ def captions(scen):
     t_trip = scen.event_video_time("asu_trip", 11.5) if scen else 11.5
     caps = [
         {"start": 0.0, "end": 2.5, "text": CAPTION_INTRO[0], "small": CAPTION_INTRO[1]},
-        {"start": 6.0, "end": min(10.4, t_trip - 0.2), "text": CAPTION_NORMAL},
+        {"start": 6.0, "end": t_trip - 0.2, "text": CAPTION_NORMAL},
         {"start": t_trip - 0.2, "end": t_trip + 1.7, "text": CAPTION_TRIP},
         {"start": t_trip + 1.7, "end": 16.0, "text": CAPTION_BACKUP},
         {"start": 16.0, "end": 21.0, "text": CAPTION_FLARE},

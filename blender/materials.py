@@ -479,6 +479,19 @@ def make_ballast_material(width_m, tracks):
     both.operation = "MULTIPLY"
     nt.links.new(tie.outputs["Result"], both.inputs[0])
     nt.links.new(vm2.outputs["Result"], both.inputs[1])
+    # sleepers fade out with distance (they would alias): visible below about 90 m, gone beyond 220 m
+    camd = nt.nodes.new("ShaderNodeCameraData")
+    fade = nt.nodes.new("ShaderNodeMapRange")
+    fade.clamp = True
+    fade.inputs["From Min"].default_value = 90.0
+    fade.inputs["From Max"].default_value = 220.0
+    fade.inputs["To Min"].default_value = 0.55
+    fade.inputs["To Max"].default_value = 0.0
+    nt.links.new(camd.outputs["View Distance"], fade.inputs["Value"])
+    both2 = nt.nodes.new("ShaderNodeMath")
+    both2.operation = "MULTIPLY"
+    nt.links.new(both.outputs[0], both2.inputs[0])
+    nt.links.new(fade.outputs["Result"], both2.inputs[1])
     nz = noise_tex(nt, 3.0, 5.0, 0.6)
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.35
@@ -488,7 +501,7 @@ def make_ballast_material(width_m, tracks):
     nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
     mx = nt.nodes.new("ShaderNodeMix")
     mx.data_type = "RGBA"
-    nt.links.new(both.outputs[0], sock(mx, "Factor_Float"))
+    nt.links.new(both2.outputs[0], sock(mx, "Factor_Float"))
     nt.links.new(ramp.outputs["Color"], sock(mx, "A_Color"))
     sock(mx, "B_Color").default_value = hex_to_linear("#5A4F44")
     nt.links.new(sock(mx, "Result_Color"), bsdf.inputs["Base Color"])

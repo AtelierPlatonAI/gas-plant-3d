@@ -155,7 +155,7 @@ def fmt_value(v, unit):
 
 
 def fmt_clock(sim_s):
-    return f"t{NBSP}={NBSP}{int(round(sim_s / 60.0))}{NBSP}min"
+    return f"t{NBSP}={NBSP}{int(sim_s // 60)}{NBSP}min{NBSP}{int(sim_s % 60):02d}{NBSP}s"
 
 
 def fit_lines(txt, max_w, sizes=(40, 38, 36, 34, 32)):
@@ -201,7 +201,8 @@ def window_alpha(t, a, b, fade):
 
 def draw_captions(canvas, ctx, t):
     for cap in ctx.caps:
-        al = window_alpha(t, cap["start"], cap["end"], ST.CAPTION_FADE)
+        # cross fade: a caption fades out during the fade-in of the next one (no hole between captions)
+        al = clamp(min((t - cap["start"]) / ST.CAPTION_FADE, (cap["end"] + ST.CAPTION_FADE - t) / ST.CAPTION_FADE))
         if al <= 0:
             continue
         max_w = (1080 - 2 * 44 - 2 * 28) * S
@@ -311,9 +312,9 @@ def plan_labels(ctx, frames):
             x, y, vis = row[node]
             ob = ctx.by_node[node]
             status = label_status(ctx, node, sim_t)
-            w, h = card_size(ctx, node, ob["label_fr"], status)
+            w, h = card_size(ctx, node, ST.node_name_fr(node, ob["label_fr"]), status)
             items.append({"node": node, "ax": x, "ay": y, "vis": vis, "al": al, "w": w, "h": h, "status": status,
-                          "text": ob["label_fr"], "shape": ob["shape"]})
+                          "text": ST.node_name_fr(node, ob["label_fr"]), "shape": ob["shape"]})
         items = items[:4]
         # desired positions
         for it in items:
@@ -375,7 +376,7 @@ def plan_labels(ctx, frames):
 def draw_labels(canvas, ctx, fr):
     items = ctx.plan.get(fr, []) if ctx.plan else []
     for it in items:
-        al = it["al"] * smoothstep((it.get("vis_s", it["vis"]) - 0.5) * 2.0)
+        al = it["al"] * smoothstep((it.get("vis_s", it["vis"]) - 0.6) / 0.35)
         if al <= 0.01:
             continue
         w, h = it["w"], it["h"]

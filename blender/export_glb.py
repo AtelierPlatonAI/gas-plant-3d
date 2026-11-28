@@ -134,7 +134,7 @@ def main():
             continue
         e = bpy.data.objects.get("label_" + nid)
         nodes[nid] = {
-            "label_fr": by_node[nid]["label_fr"],
+            "label_fr": ST.node_name_fr(nid, by_node[nid]["label_fr"]),
             "description_fr": ST.NODE_DESCRIPTIONS.get(nid, ""),
             "objects": objs_of.get(nid, []),
             "label_anchor": to_three(e.matrix_world.translation) if e else None,
