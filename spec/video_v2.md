@@ -48,16 +48,20 @@ During a follow shot, use about 10 to 13 simulated seconds per video second, so 
 |---|---|---|---|---|
 | 1 | 0 to 2.5 | 0 | plan sheet seen from above, as v1 | intro, as v1 |
 | 2 | 2.5 to 4.5 | 0 | the plant builds up while the camera dives low toward the natural gas inlet `ng_feed` | (none) |
-| 3 | 4.5 to ~12.5 | 4 to ~100 | **follow the gas**: track the leading front along `ng_feed` → `desulf_to_reformer` → `reformed_gas` → `shifted_gas` → `h2_to_syngas_comp` → `nh3_syngas` (ends at NH3_SYNTH). Camera 15 to 35 m above ground, 30 to 60 m from the front, beside the pipe rack, moving with it. The N2 from the ASU is already at the compressor when the H2 arrives (show it if the framing allows) | « Le gaz naturel entre dans le reformeur » then « Il en sort de l’hydrogène » then « Hydrogène + azote → ammoniac » |
-| 4 | ~12.5 to ~14.5 | ~100 to 290 | rise to a wide low oblique view, everything flowing | « Marche normale : environ 1 000 t d’ammoniac par jour » |
-| 5 | ~14.5 to ~15.3 | 290 to 300 | glide down to the ASU cold box | « La séparation d’air s’arrête » (from the trip) |
-| 6 | ~15.3 to ~18.7 | 300 to 334 | **follow the N2 drain**: the grey tail chasing the blue along `n2_to_syngas_comp`, west to east, ending at the syngas compressor (the `n2_backup` line ends there too) | « L’azote se vide » then from 330 s « Le secours prend le relais, à 60 % » |
-| 7 | ~18.7 to ~20.3 | 334 to 362 | glide east to the PSA, where `h2_to_flare` starts | (keep the previous caption) |
-| 8 | ~20.3 to ~24.1 | 362 to 400 | **follow the red H2 front** along `h2_to_flare` to the flare base. Keep the flare tip out of frame (low camera, pipe and derrick base), so the flame is revealed in shot 9 | « L’hydrogène en trop part à la torchère » |
-| 9 | ~24.1 to ~25.3 | 400 to 420 | tilt and crane up the derrick to the tip | (same) |
-| 10 | ~25.3 to ~30.3 | 420 to ~800 | **flare close-up**: camera 20 to 35 m from the tip, at or slightly below tip height, slow orbit of 20 to 30 degrees, sky behind, the plant small below. Flame fills a good part of the frame | « Jusqu’à 4 tonnes d’hydrogène par heure » |
-| 11 | ~30.3 to ~34.3 | ~800 to 1600 | pull back to a wide view, the flame shrinks and goes out (1490 s) | « On baisse le reformeur : la torchère s’éteint au bout de 19 minutes » |
-| 12 | ~34.3 to ~36.3 | 1600 to 2400 | end card over the wide view, as v1 | end lines, as v1 |
+| 3 | 4.5 to ~12.5 | 4 to ~100 | **follow the gas**: track the leading front along `ng_feed` → `desulf_to_reformer` → `reformed_gas` → `shifted_gas` → `h2_to_syngas_comp` → `nh3_syngas` (ends at NH3_SYNTH). Camera 15 to 35 m above ground, 30 to 60 m from the front, from the south east to east side of the pipe rack (see section 6), moving with it. The N2 from the ASU is already at the compressor when the H2 arrives (show it if the framing allows) | « Le gaz naturel entre dans le reformeur » then « Il en sort de l’hydrogène » then « Hydrogène + azote → ammoniac » |
+| 4 | ~12.5 to ~17.5 | ~100 to 290 | **wide pause**: rise in 1.5 s to a wide low oblique view of the whole plant (all pipes in colour), then hold it for about 3 s with a slow drift (8 degrees of orbit, 4 % push-in). Labels ASU, REFORMER, PSA, NH3_SYNTH. The gauge chart is on from the start of the segment | « Marche normale : environ 1 000 t d’ammoniac par jour » |
+| 5 | ~17.5 to ~18.3 | 290 to 303 | glide down to the ASU cold box, keeping the ASU in frame | « Incident simulé : la séparation d’air s’arrête » from the trip (starts during the approach) until the backup start (sim 330 s) |
+| 6 | ~18.3 to ~21.7 | 303 to 335 | **follow the N2 drain**: the grey tail chasing the blue along `n2_to_syngas_comp`, west to east, ending at the syngas compressor (the `n2_backup` line ends there too). The ASU label turns red « à l’arrêt » at the trip | « Plus d’azote : le secours prend le relais, à 60 % » from sim 330 s until the flare follow starts |
+| 7 | ~21.7 to ~23.5 | 335 to 359 | glide east to the PSA, where `h2_to_flare` starts | (keep the previous caption) |
+| 8 | ~23.5 to ~27.3 | 359 to 399 | **follow the red H2 front** along `h2_to_flare` to the flare base. Keep the flare tip out of frame (low camera, pipe and derrick base), so the flame is revealed in shot 9 | « L’hydrogène en trop part à la torchère » |
+| 9 | ~27.3 to ~28.5 | 399 to 420 | tilt and crane up the derrick to the tip | (same) |
+| 10 | ~28.5 to ~33.5 | 420 to ~800 | **flare close-up**: camera 20 to 35 m from the tip, at or slightly below tip height, slow orbit of 20 to 30 degrees, sky behind, the plant small below. Flame fills a good part of the frame | « Jusqu’à 4 tonnes d’hydrogène par heure » |
+| 11 | ~33.5 to ~37.5 | ~800 to 1600 | pull back to a wide view, the flame shrinks and goes out (1490 s, 37.0 s) | « On baisse le reformeur : la torchère s’éteint au bout de 19 minutes » |
+| 12 | ~37.5 to ~39.5 | 1600 to 2400 | end card over the wide view, as v1 | end lines, as v1 |
+
+Captions (v2): one at a time, sequential fade (the old one fades out in 0.18 s, then the new one fades in in 0.18 s, never two at once),
+each at least 2.2 s on screen. The captions from the incident caption (the ASU trip) to the end of the flare shot carry a small red dot
+(`#D8382E`) before the text, to mark the incident; normal operation captions have none.
 
 Camera rules for the follow shots:
 - The front sits in the central third, with lead room: more space ahead of the front than behind it.
@@ -69,10 +73,10 @@ Camera rules for the follow shots:
 - Low shots show some sky in the upper part of the frame, as v1.
 
 Labels (at most 4 at a time, only nodes in frame): shot 3 DESULF, REFORMER, CO_SHIFT, PSA, SYNGAS_COMP,
-NH3_SYNTH (the ones near the front); shots 5 to 7 ASU, N2_BACKUP, SYNGAS_COMP; shot 8 PSA, H2_FLARE;
-no label in the close-up; shot 11 H2_FLARE, REFORMER, ASU.
+NH3_SYNTH (the ones near the front); shot 4 ASU, REFORMER, PSA, NH3_SYNTH; shots 5 to 7 ASU, N2_BACKUP, SYNGAS_COMP; shot 8 PSA, H2_FLARE;
+no label in the close-up; shot 11 H2_FLARE, REFORMER, ASU. A card is shown or hidden, never faint: it fades out in about 0.25 s when its anchor is occluded.
 
-Gauge chart (as v1, same gauges, clock in min and s): from shot 4 to the end of shot 11. It must not
+Gauge chart (as v1, same gauges, clock in min and s): from the start of shot 4 to the end of shot 11. It must not
 cover the flame in the close-up: move or shrink it there if needed.
 
 ## 4. Flare close-up quality
@@ -80,17 +84,21 @@ cover the flame in the close-up: move or shrink it there if needed.
 The flare is seen from 20 to 35 m, so it needs detail that v1 did not need:
 - Flare tip: a short tip cylinder with a windshield ring, 3 pilot tubes with tiny pilot flames, the top
   platform with handrail, ladder up the derrick, the red and white lattice as now.
-- Hydrogen flame (art direction: pale yellow white core, faint blue edges, semi transparent, no smoke,
-  no orange oil flame): two layers (inner core and outer envelope), bent slightly downwind (wind toward
-  plant north east, 10 to 20 degrees), slow organic flicker in shape and alpha, warm point light on the tip.
-  Length from the `flame` series as now (12 m at level 1). It must read as a flame from 25 m, not as a
-  blob or a cone: check stills at several flame levels (1.0, 0.5, 0.2).
+- Hydrogen flame (art direction, refined after review: it must read as fire, not as a jet of steam): a full body
+  (length about 3 times the width at level 1) that breaks into two or three tongues at the top, which flicker and
+  fade, no long wispy trail. Colour along the height: bright pale yellow white core near the burner exit, warm
+  yellow in the body, pale orange toward the tongue tips with falling alpha, faint blue only over the first 10 to
+  15 % of the length, no smoke, not a big orange oil flame. It stands out against the pale sky (stronger emission in
+  the core, a subtle warm halo, no bloom of the sky or the white vessels). Bent slightly downwind (wind toward
+  plant north east, 8 to 14 degrees), slow organic flicker in shape and alpha, warm point light on the tip. Pilot
+  flames: the same gradient, small. Length from the `flame` series as now (12 m at level 1). It must read as a
+  flame from 25 m, not as a blob or a cone: check stills at several flame levels (1.0, 0.5, 0.2).
 - Keep it calm and realistic, nothing sensational.
 
 ## 5. Checks before the full render
 
-- Stills (composed, with captions) at about 2, 4, 6, 8, 10, 12, 13.5, 15, 16.5, 18, 19.5, 21, 23, 24.7, 26,
-  28, 30, 32, 33.5, 35.5 s; plus a contact sheet. In each follow still the front must be visible and in
+- Stills (composed, with captions) at about 2, 4, 6, 8, 8.5, 9, 9.5, 10, 12, 13.3, 15, 16.5, 17.7, 18.5, 19.5,
+  20.5, 22, 23.8, 25.5, 27, 28.9, 30, 31.5, 33, 34.6, 36, 37.9 s (`render.sh stills`); plus a contact sheet. In each follow still the front must be visible and in
   the central third; nothing must cut through equipment.
 - A low resolution flipbook of the whole camera path (for example 540 x 675, Eevee low samples, every
   3rd frame) to check smoothness and front tracking before the full render.
@@ -107,8 +115,11 @@ Files: `blender/fronts.py` (fronts and cascade, pure Python), `blender/story_v2.
 published version, the pipe keys differ by less than 1e-4 m (the route length is now computed in double precision
 by `fronts.py` instead of float32 by mathutils), labels.json is identical.
 
-Timeline v2 (video s to sim s): 0 to 0, 4.5 to 4, 12.5 to 102, 14.5 to 290, 15.3 to 302.7, 18.7 to 335, 20.3 to 359,
-24.1 to 399, 25.3 to 420, 30.3 to 800, 34.3 to 1600, 36.3 to 2400 (36.3 s, 1089 frames).
+Timeline v2 (video s to sim s): 0 to 0, 4.5 to 4, 12.5 to 102, 17.5 to 290, 18.3 to 302.7, 21.7 to 335, 23.5 to 359,
+27.3 to 399, 28.5 to 420, 33.5 to 800, 37.5 to 1600, 39.5 to 2400 (39.5 s, 1185 frames). The shot boundaries of
+`story_v2.py` and the caption times of `story.py` read these keys (`story.SHOT_V2`); the glide to the PSA (21.7 to
+23.5 s) is a little longer than the others so that the backup caption (sim 330 s to the flare follow) stays at least
+2.2 s on screen.
 
 Choices that go beyond the text above:
 
@@ -124,14 +135,31 @@ Choices that go beyond the text above:
   only). Pipes: minimum rendered diameter 0.6 m, 0.9 m for the streams the camera follows (v2 only). No particles,
   nothing runs along the pipes.
 - Camera: the position rides a heavily smoothed copy of the front path, the aim point a lightly smoothed copy plus a
-  lead along the heading, so the front stays in the central third (2 frames of 241 slightly outside in the gas
-  follow). Splines between the follow shots match the end slopes of the neighbouring shots. South side views
-  (sun behind the camera), with a steeper pitch while the front passes behind the CO shift structure. The H2
-  follow is seen from the south east, the close-up from the south east (lens 65 mm, 20 to 22 m from the tip).
+  lead along the heading, so the front stays in the central third (all frames of the gas follow). Splines between
+  the follow shots match the end slopes of the neighbouring shots. The sun is in the south (plant azimuth 172
+  degrees), so south and east faces are lit. The gas follow was first planned from the south, but there the CO shift
+  structure (16 m), the PSA vessels and, at the end, the ammonia heater hide the front. It is now seen from the south
+  east (azimuth 135 to 105 degrees, pitch 27 to 41 degrees, 50 to 62 m, knots every 0.5 s found by minimising the
+  frames where a layout box hides the front), ending from the east south east (azimuth 120) before the rise to the
+  wide view. `check_camera.py` reports 12 frames of 241 hidden (95 % visible) instead of 49 of 241 (80 %). The wide
+  pause is v1's first wide shot (target at the centre of the plant, 32 mm, pitch 25 degrees), held with a constant
+  slow drift (azimuth 208 to 203 degrees, 4 % push-in). The glide to the ASU passes through a key that keeps the cold
+  box in frame (the ASU label shows « à l'arrêt » from the trip, at 18.1 s, to about 18.9 s). The H2 follow is seen
+  from the south east, the close-up from the south east (lens 65 mm, 20 to 22 m from the tip).
+- Captions and labels (compose.py, v2 only): sequential caption fade (0.18 s out, then 0.18 s in), red dot on the
+  incident captions up to the end of the flare captions, label cards that are either shown or hidden (the
+  occlusion flag is cleaned and smoothed into a 0.25 s fade). Label anchors: the PSA at 11 m (above its vessels) and
+  the ASU cold box at 26 m (in frame during the drain follow).
 - Flare (v2 only): derrick lattice up to 6 m under the tip, caged ladder, two platforms with handrail, windshield
-  ring, 3 pilot tubes with pilot flames. Flame: two layers of three crossed sheets whose silhouette is displaced by
-  an upward scrolling noise (pale yellow white core, faint blue edge, no smoke), leaning 8 to 14 degrees toward the
-  north east, warm halo and warm light. `GP3D_FLAME_LEVEL=0.5` at build time forces a constant H2 flame level
-  (used to check the flame at levels 1.0, 0.5 and 0.2).
+  ring, 3 pilot tubes with pilot flames. Flame (a clean gas flare flame in daylight): flat cards that face the
+  camera (locked track around the flame axis), drawn by the shader. The envelope card is a full body (about a third
+  as wide as long at level 1) that breaks into three tongues at the top, which flicker in height and sway, with a
+  sideways turbulence scrolling upward and a mottling of colour and alpha. A smaller, hotter core card sits at the
+  base. Colour along the height: pale yellow white at the burner exit, warm yellow in the body, pale orange toward
+  the tongue tips with falling alpha, faint blue over the first 15 % only; the edges are slightly warmer than the
+  axis. A soft additive warm halo card and a warm point light make it a light source against the sky (no bloom: the
+  halo only adds light around the flame). The pilot flames use the same gradient. The rig leans 8 to 14 degrees
+  toward the north east. `GP3D_FLAME_LEVEL=0.5` at build time forces a constant H2 flame level (used to check the
+  flame at levels 1.0, 0.5 and 0.2).
 - In the close-up the plant is not in the frame: with a lens that fills the portrait frame with the flame, the
   plant lies 55 m below the camera and under the lower edge. The wide shots before and after show it.

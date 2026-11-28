@@ -5,7 +5,8 @@ Shared by build_scene.py (camera), project_labels.py and compose.py (text). Pure
 
 import math
 
-from common import (CUT, FPS, N_FRAMES, SUN_ELEVATION_DEG, Scenario, clamp, interp, sim_of_video, video_of_sim)
+from common import (CUT, FPS, N_FRAMES, SUN_ELEVATION_DEG, TIMELINE_VIDEO, Scenario, clamp, interp, sim_of_video,
+                    video_of_sim)
 
 SENSOR_W = 36.0
 ASPECT = 2700.0 / 2160.0  # height / width
@@ -68,7 +69,9 @@ LABEL_WINDOWS_V1 = [
     (10.6, 16.3, ["ASU", "N2_BACKUP", "SYNGAS_COMP"]),
     (16.3, 24.0, ["H2_FLARE", "PSA", "REFORMER"]),
 ]
-# v2: the follow shots label the units the front is about to reach (times follow the timeline keys of common.py)
+# v2: the follow shots label the units the front is about to reach (times follow the timeline keys of common.py);
+# during the wide hold the four landmark units are labelled, the ASU label stays through the drain follow, where it
+# shows its stopped state
 LABEL_WINDOWS_V2 = [
     (5.3, 7.5, ["DESULF"]),
     (6.3, 8.7, ["REFORMER"]),
@@ -76,25 +79,31 @@ LABEL_WINDOWS_V2 = [
     (8.9, 11.0, ["PSA"]),
     (10.8, 12.6, ["SYNGAS_COMP"]),
     (11.4, 12.9, ["NH3_SYNTH"]),
-    (14.9, 17.3, ["ASU"]),
-    (15.4, 18.9, ["N2_BACKUP"]),
-    (17.2, 20.1, ["SYNGAS_COMP"]),
-    (20.3, 22.4, ["PSA"]),
-    (21.2, 25.0, ["H2_FLARE"]),
-    (30.9, 34.1, ["H2_FLARE", "REFORMER", "ASU"]),
+    (14.1, 17.9, ["ASU", "REFORMER", "PSA", "NH3_SYNTH"]),
+    (17.9, 22.0, ["ASU"]),
+    (18.4, 21.9, ["N2_BACKUP"]),
+    (20.2, 23.3, ["SYNGAS_COMP"]),
+    (23.5, 25.6, ["PSA"]),
+    (24.4, 28.2, ["H2_FLARE"]),
+    (33.9, 37.1, ["H2_FLARE", "REFORMER", "ASU"]),
 ]
 LABEL_WINDOWS = LABEL_WINDOWS_V2 if CUT == "v2" else LABEL_WINDOWS_V1
 LABEL_FADE = 0.35
+
+# v2 shot boundaries (video seconds), straight from the timeline keys of common.py (see spec/video_v2.md)
+_TL = TIMELINE_VIDEO
+SHOT_V2 = {"f1": (_TL[1], _TL[2]), "wide_end": _TL[3], "f2": (_TL[4], _TL[5]), "f3": (_TL[6], _TL[7]),
+           "close": (_TL[8], _TL[9]), "end": (_TL[10], _TL[11])} if CUT == "v2" else None
 
 # v2 captions
 CAPTION_V2_NG = "Le gaz naturel entre dans le reformeur"
 CAPTION_V2_H2 = "Il en sort de l’hydrogène"
 CAPTION_V2_SYN = "Hydrogène + azote → ammoniac"
 CAPTION_V2_NORMAL = "Marche normale\u00a0: environ 1\u00a0000\u00a0t d’ammoniac par jour"
-CAPTION_V2_DRAIN = "L’azote se vide"
-CAPTION_V2_BACKUP = "Le secours prend le relais, à 60\u00a0%"
-CAPTION_V2_TONS = "Jusqu’à 4 tonnes d’hydrogène par heure"
-CAPTION_V2_RAMP = "On baisse le reformeur\u00a0: la torchère s’éteint au bout de 19 minutes"
+CAPTION_V2_INCIDENT = "Incident simul\u00e9\u00a0: la s\u00e9paration d\u2019air s\u2019arr\u00eate"
+CAPTION_V2_BACKUP = "Plus d\u2019azote\u00a0: le secours prend le relais, \u00e0 60\u00a0%"
+CAPTION_V2_TONS = "Jusqu\u2019\u00e0 4 tonnes d\u2019hydrog\u00e8ne par heure"
+CAPTION_V2_RAMP = "On baisse le reformeur\u00a0: la torch\u00e8re s\u2019\u00e9teint au bout de 19 minutes"
 
 
 def captions(scen):
@@ -114,31 +123,35 @@ def captions(scen):
 
 
 def captions_v2(scen):
-    """v2 captions. The times of the follow shots come from the front arrivals of the timeline (common.py):
-    the gas front enters the reformer at sim 38 s (7.3 s), leaves the PSA at 70 s (9.9 s), reaches the
-    synthesis loop at 102 s (12.5 s)."""
-    t_trip = scen.event_video_time("asu_trip", 15.1) if scen else 15.1
-    t_backup = scen.event_video_time("backup_start", 18.2) if scen else 18.2
+    """v2 captions, one at a time. The times of the follow shots come from the front arrivals of the timeline
+    (common.py): the gas front enters the reformer at sim 38 s (7.3 s), leaves the PSA at 70 s (9.9 s), reaches the
+    synthesis loop at 102 s (12.5 s). The incident caption starts just before the trip (during the approach to the
+    ASU) and lasts until the backup starts (sim 330 s), the next one until the flare follow starts. Neighbouring
+    captions share their boundary: the old one has faded out when the new one starts to fade in (compose.py)."""
+    t_trip = scen.event_video_time("asu_trip", 18.1) if scen else 18.1
+    t_backup = scen.event_video_time("backup_start", 21.2) if scen else 21.2
+    t0_incident = min(t_trip - 0.2, t_backup - CAPTION_MIN_S)
     return [
         {"start": 0.0, "end": 2.5, "text": CAPTION_INTRO[0], "small": CAPTION_INTRO[1]},
         {"start": 4.7, "end": 7.3, "text": CAPTION_V2_NG},
         {"start": 7.3, "end": 9.9, "text": CAPTION_V2_H2},
-        {"start": 9.9, "end": 12.5, "text": CAPTION_V2_SYN},
-        {"start": 12.5, "end": t_trip - 0.2, "text": CAPTION_V2_NORMAL},
-        {"start": t_trip - 0.2, "end": t_trip + 0.9, "text": CAPTION_TRIP},
-        {"start": t_trip + 0.9, "end": t_backup, "text": CAPTION_V2_DRAIN},
-        {"start": t_backup, "end": 20.3, "text": CAPTION_V2_BACKUP},
-        {"start": 20.3, "end": 25.3, "text": CAPTION_FLARE},
-        {"start": 25.3, "end": 30.3, "text": CAPTION_V2_TONS},
-        {"start": 30.3, "end": 34.3, "text": CAPTION_V2_RAMP},
+        {"start": 9.9, "end": SHOT_V2["f1"][1], "text": CAPTION_V2_SYN},
+        {"start": SHOT_V2["f1"][1], "end": t0_incident, "text": CAPTION_V2_NORMAL},
+        {"start": t0_incident, "end": t_backup, "text": CAPTION_V2_INCIDENT, "incident": True},
+        {"start": t_backup, "end": SHOT_V2["f3"][0], "text": CAPTION_V2_BACKUP, "incident": True},
+        {"start": SHOT_V2["f3"][0], "end": SHOT_V2["close"][0], "text": CAPTION_FLARE, "incident": True},
+        {"start": SHOT_V2["close"][0], "end": SHOT_V2["close"][1], "text": CAPTION_V2_TONS, "incident": True},
+        {"start": SHOT_V2["close"][1], "end": SHOT_V2["end"][0], "text": CAPTION_V2_RAMP, "incident": True},
     ]
 
 
-CAPTION_FADE = 0.3
+CAPTION_FADE = 0.3  # v1: cross fade
+CAPTION_FADE_V2 = 0.18  # v2: sequential, the old caption fades out, then the new one fades in
+CAPTION_MIN_S = 2.2  # v2: minimum time on screen of a caption
 if CUT == "v2":
-    CHART_START = 12.5
-    CHART_FADE_OUT = (34.0, 34.6)
-    END_CARD = (34.3, 36.3)
+    CHART_START = TIMELINE_VIDEO[2]
+    CHART_FADE_OUT = (TIMELINE_VIDEO[10] - 0.3, TIMELINE_VIDEO[10] + 0.3)
+    END_CARD = (TIMELINE_VIDEO[10], TIMELINE_VIDEO[11])
 else:
     CHART_START = 10.0
     CHART_FADE_OUT = (23.6, 24.2)

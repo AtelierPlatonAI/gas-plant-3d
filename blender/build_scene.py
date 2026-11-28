@@ -163,9 +163,16 @@ def build_equipment(coll_eq, layout, graph, node_rank):
     return made
 
 
+# v2: anchors that stay in frame / out of the shadow of the vessels (height in m): the PSA structure is lower than
+# its vessels, the cold box is taller than the frame of the drain follow
+LABEL_ANCHOR_Z_V2 = {"PSA_06U100": 11.0, "ASU_COLDBOX": 26.0}
+
+
 def label_anchor(o):
     """World position of the label empty of an object: above the top, or mid height for flares."""
     top = o.get("elevation", 0.0) + o["size"][2]
+    if CUT == "v2" and o["id"] in LABEL_ANCHOR_Z_V2:
+        return (o["center"][0], o["center"][1], LABEL_ANCHOR_Z_V2[o["id"]])
     if o["shape"] == "flare":
         return (o["center"][0], o["center"][1], 0.5 * top)
     if o["shape"] == "stack":
@@ -311,6 +318,7 @@ def main():
             add_plume_effect(c_fx, e, o)
 
     build_camera(scene, c_misc, layout, graph, scen)
+    FX.set_billboard_target(scene.camera)  # v2 flame cards face the camera
     scene["layout_path"] = str(args.layout)
     scene["az_plant_sun"] = az_plant
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

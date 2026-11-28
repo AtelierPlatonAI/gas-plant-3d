@@ -7,14 +7,17 @@ there is no jerk at a shot change. `camera_keys_v2` returns one key per frame (s
 Shot table (video seconds, see spec/video_v2.md):
   0 to 4.5     sheet seen from above, then the dive toward the natural gas inlet
   4.5 to 12.5  follow the gas front: ng_feed -> ... -> nh3_syngas
-  12.5 to 15.3 rise to a wide view, then glide to the ASU
-  15.3 to 18.7 follow the N2 drain tail along n2_to_syngas_comp
-  18.7 to 20.3 glide to the PSA
-  20.3 to 24.1 follow the H2 front along h2_to_flare
-  24.1 to 25.3 crane up the derrick
-  25.3 to 30.3 flare close-up, slow orbit
-  30.3 to 34.3 pull back
-  34.3 to 36.3 end card over the wide view
+  12.5 to 14.0 rise to a wide low oblique view of the whole plant
+  14.0 to 16.9 hold that view with a slow drift (small orbit and push-in), everything flowing
+  16.9 to 18.3 glide to the ASU
+  18.3 to 21.7 follow the N2 drain tail along n2_to_syngas_comp
+  21.7 to 23.5 glide to the PSA
+  23.5 to 27.3 follow the H2 front along h2_to_flare
+  27.3 to 28.5 crane up the derrick
+  28.5 to 33.5 flare close-up, slow orbit
+  33.5 to 37.5 pull back
+  37.5 to 39.5 end card over the wide view
+(times: common.TIMELINE_VIDEO, through story.SHOT_V2)
 """
 
 import math
@@ -22,17 +25,17 @@ import math
 import camera_path as CP
 import fronts as FR
 from camera_path import gaussian_smooth, hermite_spline, smooth_curve
-from common import FPS, N_FRAMES, sim_of_video
-from story import SENSOR_W, bbox_points, fit_distance, object_by_node
+from common import FPS, N_FRAMES, TIMELINE_VIDEO, sim_of_video
+from story import SENSOR_W, SHOT_V2, bbox_points, fit_distance, object_by_node
 
-# Shot boundaries (video seconds)
+# Shot boundaries (video seconds), from the timeline keys of common.py
 T_SHEET_END = 2.5
-T_F1 = (4.5, 12.5)
-T_WIDE = 13.9
-T_F2 = (15.3, 18.7)
-T_F3 = (20.3, 24.1)
-T_CLOSE = (25.3, 30.3)
-T_END = (34.3, 36.3)
+T_F1 = SHOT_V2["f1"] if SHOT_V2 else (4.5, 12.5)
+T_HOLD = (T_F1[1] + 1.5, (SHOT_V2["wide_end"] - 0.6) if SHOT_V2 else 16.9)  # wide view reached, hold ends
+T_F2 = SHOT_V2["f2"] if SHOT_V2 else (18.3, 21.7)
+T_F3 = SHOT_V2["f3"] if SHOT_V2 else (23.5, 27.3)
+T_CLOSE = SHOT_V2["close"] if SHOT_V2 else (28.5, 33.5)
+T_END = SHOT_V2["end"] if SHOT_V2 else (37.5, 39.5)
 
 # Tracked chains: (stream id, front kind)
 CHAIN_GAS = [("ng_feed", "head"), ("desulf_to_reformer", "head"), ("reformed_gas", "head"), ("shifted_gas", "head"),
@@ -210,19 +213,33 @@ def camera_keys_v2(layout, graph, scen):
         return lambda t: chain.point(sim_of_video(t))
 
     # ---- follow shots ------------------------------------------------------------------------------
+    # Gas follow: seen from the south east (the sun is in the south, so the south and east faces are lit). From the
+    # south the CO shift structure (16 m) and the PSA vessels hide the rack, and the final run into the ammonia
+    # reactor hides behind the heater, so the camera stays south east to east. The knots (every 0.5 s) were found by
+    # minimising the frames where a layout box hides the front (check_camera.py reports the result); the camera
+    # is higher while the front is on the rack and ends from the east south east before the rise to the wide view.
+    t_g = [4.5 + 0.5 * i for i in range(17)]
+    az_g = [135, 135, 135, 135, 133, 128, 124, 120, 118, 115, 112, 113, 110, 107, 110, 115, 120]
+    pitch_g = [27, 28, 29, 31, 34, 36, 36, 36, 36, 37, 37, 36, 38, 40, 41, 45, 48]
+    dist_g = [58, 58, 54, 54, 58, 50, 54, 54, 58, 62, 58, 54, 54, 54, 54, 58, 58]
     f1 = FollowShot(front_fn(gas), *T_F1, ctrl_set(
-        az=[(4.5, 200.0), (7.5, 194.0), (10.0, 190.0), (11.4, 196.0), (12.5, 205.0)],
-        dist=[(4.5, 52.0), (9.4, 54.0), (10.4, 70.0), (11.4, 54.0), (12.5, 56.0)],
-        pitch=[(4.5, 25.0), (6.9, 25.0), (7.8, 42.0), (8.7, 42.0), (9.6, 25.0), (12.5, 25.0)],
+        az=list(zip(t_g, az_g)), dist=list(zip(t_g, dist_g)), pitch=list(zip(t_g, pitch_g)),
         focal=[(4.5, 52.0), (12.5, 52.0)], shift=0.0, lead=[(4.5, 3.0), (12.5, 3.0)]))
+
+    def rel(keys, t_old, t_new):
+        return [(t - t_old + t_new, v) for (t, v) in keys]
+
+    t2, t3 = T_F2[0], T_F3[0]
     f2 = FollowShot(front_fn(drain), *T_F2, ctrl_set(
-        az=[(15.3, 140.0), (16.6, 165.0), (18.7, 182.0)],
-        dist=[(15.3, 52.0), (16.9, 56.0), (17.5, 80.0), (18.2, 60.0), (18.7, 52.0)],
-        pitch=[(15.3, 29.0), (16.8, 28.0), (18.7, 25.0)], focal=35.0, shift=0.0, lead=[(15.3, 4.0), (18.7, 4.0)]))
+        az=rel([(15.3, 140.0), (16.6, 165.0), (18.7, 182.0)], 15.3, t2),
+        dist=rel([(15.3, 80.0), (16.2, 64.0), (16.9, 56.0), (17.5, 80.0), (18.2, 60.0), (18.7, 52.0)], 15.3, t2),
+        pitch=rel([(15.3, 29.0), (16.8, 28.0), (18.7, 25.0)], 15.3, t2), focal=35.0, shift=0.0,
+        lead=rel([(15.3, 4.0), (18.7, 4.0)], 15.3, t2)))
     f3 = FollowShot(front_fn(h2), *T_F3, ctrl_set(
-        az=[(20.3, 138.0), (22.2, 135.0), (24.1, 126.0)],
-        dist=[(20.3, 56.0), (24.1, 50.0)],
-        pitch=[(20.3, 30.0), (24.1, 20.0)], focal=35.0, shift=0.0, lead=[(20.3, 4.0), (24.1, 4.0)]))
+        az=rel([(20.3, 138.0), (22.2, 135.0), (24.1, 126.0)], 20.3, t3),
+        dist=rel([(20.3, 56.0), (24.1, 50.0)], 20.3, t3),
+        pitch=rel([(20.3, 30.0), (24.1, 20.0)], 20.3, t3), focal=35.0, shift=0.0,
+        lead=rel([(20.3, 4.0), (24.1, 4.0)], 20.3, t3)))
 
     # ---- close-up on the flare tip -------------------------------------------------------------------
     tip = (fx, fy, tip_z)
@@ -232,7 +249,9 @@ def camera_keys_v2(layout, graph, scen):
     ])
 
     # ---- wide views -----------------------------------------------------------------------------------
-    wide_a = vec((-205.0, 34.0, 8.0), 235.0, 202.0, 20.0, 30.0, 0.04)  # west half of the plant, everything flowing
+    # wide low oblique view of the whole plant (as v1's first wide shot), held with a slow orbit and push-in
+    hold_a = vec(tgt_w, d_wide, az_w - 6.0, p_w, fw, -0.05)
+    hold_b = vec(tgt_w, d_wide2, az_w2, p_w2, fw, -0.05)
     wide_b = vec((cx, cy, 10.0), d_wide * 0.95, 200.0, 29.0, fw, -0.04)
     az_e = 208.0
     d_end = d_wide * 1.12
@@ -248,27 +267,37 @@ def camera_keys_v2(layout, graph, scen):
     span1 = KeySpan(unwrap_az([(0.0, sheet), (T_SHEET_END, top), (3.5, mid_dive), (T_F1[0], f1_start)]),
                     m_end=slopes(f1.vec, T_F1[0]))
 
-    span2 = KeySpan(unwrap_az([(T_F1[1], f1.vec(T_F1[1])), (T_WIDE, wide_a), (T_F2[0], f2.vec(T_F2[0]))]),
-                    m_start=slopes(f1.vec, T_F1[1]), m_end=slopes(f2.vec, T_F2[0]))
+    # rise to the wide view, hold it (constant slow drift), glide to the ASU
+    hold_slope = [(hold_b[c] - hold_a[c]) / (T_HOLD[1] - T_HOLD[0]) for c in range(CP.POSE_CHANNELS)]
+    span2a = KeySpan(unwrap_az([(T_F1[1], f1.vec(T_F1[1])), (T_HOLD[0], hold_a)]),
+                     m_start=slopes(f1.vec, T_F1[1]), m_end=hold_slope)
+    span2b = KeySpan(unwrap_az([(T_HOLD[0], hold_a), (T_HOLD[1], hold_b)]), m_start=hold_slope, m_end=hold_slope)
+    asu = by_node["ASU"]
+    asu_mid = vec((asu["center"][0] + 15.0, asu["center"][1] + 8.0, 12.0), 170.0, 172.0, 27.0, 32.0, -0.03)  # keeps the ASU in frame
+    span2c = KeySpan(unwrap_az([(T_HOLD[1], hold_b), (T_HOLD[1] + 0.55 * (T_F2[0] - T_HOLD[1]), asu_mid),
+                                (T_F2[0], f2.vec(T_F2[0]))]),
+                     m_start=hold_slope, m_end=slopes(f2.vec, T_F2[0]))
 
     via3 = vec((-135.0, 38.0, 8.0), 66.0, 170.0, 26.0, 35.0, 0.0)  # keeps the camera away from the H2 derrick
-    span3 = KeySpan(unwrap_az([(T_F2[1], f2.vec(T_F2[1])), (19.5, via3), (T_F3[0], f3.vec(T_F3[0]))]),
+    span3 = KeySpan(unwrap_az([(T_F2[1], f2.vec(T_F2[1])), (0.5 * (T_F2[1] + T_F3[0]), via3), (T_F3[0], f3.vec(T_F3[0]))]),
                     m_start=slopes(f2.vec, T_F2[1]), m_end=slopes(f3.vec, T_F3[0]))
 
     crane_mid = vec((fx, fy, 0.5 * (tip_z + 10.0)), 52.0, 125.0, -4.0, 38.0, 0.0)
-    span4 = KeySpan(unwrap_az([(T_F3[1], f3.vec(T_F3[1])), (24.7, crane_mid), (T_CLOSE[0], close.vec(T_CLOSE[0]))]),
+    span4 = KeySpan(unwrap_az([(T_F3[1], f3.vec(T_F3[1])), (0.5 * (T_F3[1] + T_CLOSE[0]), crane_mid), (T_CLOSE[0], close.vec(T_CLOSE[0]))]),
                     m_start=slopes(f3.vec, T_F3[1]), m_end=slopes(close.vec, T_CLOSE[0]))
 
     zero = [0.0] * CP.POSE_CHANNELS
-    # pull back with the flame kept in frame until it goes out (1490 s = 33.75 s), then the wide view of the end card
+    # pull back with the flame kept in frame until it goes out (sim 1490 s), then the wide view of the end card
     pull_a = vec((fx, fy, tip_z + 3.0), 30.0, 163.0, 2.0, 55.0, 0.0)
     pull_b = vec((fx, fy, tip_z + 1.5), 60.0, 172.0, 8.0, 44.0, 0.0)
     pull_c = vec((fx + 4.0, fy + 8.0, tip_z - 3.0), 125.0, 184.0, 14.0, 38.0, 0.02)
-    span5 = KeySpan(unwrap_az([(T_CLOSE[1], close.vec(T_CLOSE[1])), (31.4, pull_a), (32.5, pull_b), (33.6, pull_c),
+    span5 = KeySpan(unwrap_az([(T_CLOSE[1], close.vec(T_CLOSE[1])), (T_CLOSE[1] + 1.1, pull_a), (T_CLOSE[1] + 2.2, pull_b),
+                               (T_CLOSE[1] + 3.3, pull_c),
                                (T_END[0] + 0.3, wide_b), (T_END[1], wide_end)]),
                     m_start=slopes(close.vec, T_CLOSE[1]), m_end=zero)
 
-    spans = [(0.0, T_F1[0], span1), (T_F1[0], T_F1[1], f1), (T_F1[1], T_F2[0], span2), (T_F2[0], T_F2[1], f2),
+    spans = [(0.0, T_F1[0], span1), (T_F1[0], T_F1[1], f1), (T_F1[1], T_HOLD[0], span2a), (T_HOLD[0], T_HOLD[1], span2b),
+             (T_HOLD[1], T_F2[0], span2c), (T_F2[0], T_F2[1], f2),
              (T_F2[1], T_F3[0], span3), (T_F3[0], T_F3[1], f3), (T_F3[1], T_CLOSE[0], span4),
              (T_CLOSE[0], T_CLOSE[1], close), (T_CLOSE[1], T_END[1] + 1.0, span5)]
 

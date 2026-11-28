@@ -25,8 +25,8 @@ STILLS_DEFAULT="1,4,8,12,14,18,22,25"
 if [ "$GP3D_CUT" = "v2" ]; then
   OUT="$ROOT/out/v2"
   NAME="invista-h2-nh3-v2"
-  POSTER_T=27
-  STILLS_DEFAULT="2,4,6,8,10,12,13.5,15,16.5,18,19.5,21,23,24.7,26,28,30,32,33.5,35.5"
+  POSTER_T=30
+  STILLS_DEFAULT="2,4,6,8,8.5,9,9.5,10,12,13.3,15,16.5,17.7,18.5,19.5,20.5,22,23.8,25.5,27,28.9,30,31.5,33,34.6,36,37.9"
 fi
 NFR="$(python3 -c "import sys; sys.path.insert(0, '$ROOT/blender'); import common; print(common.N_FRAMES)")"
 LAST=$((NFR - 1))
@@ -70,7 +70,7 @@ case "$MODE" in
     build
     mkdir -p "$OUT/raw" "$OUT/comp" "$OUT/video"
     "$BLENDER" -b "$OUT/invista.blend" -P "$ROOT/blender/render_frames.py" -- --out "$OUT/raw" --range 0 "$LAST" \
-        --skip-existing 2>&1 | grep -E "render_frames\] (frame (0|[0-9]*00) |[0-9]+ frames)|Error|Traceback"
+        --skip-existing 2>&1 | grep -E "render_frames\] (frame (0|[0-9]*00) |[0-9]+ frames)|Error|Traceback" || true  # grep finds nothing when every frame already exists
     python3 "$ROOT/blender/compose.py" --raw "$OUT/raw" --out "$OUT/comp" --layout "$LAYOUT" --scenario "$SCENARIO" \
         --labels "$OUT/labels.json" --frames 0 "$LAST" --jobs "$JOBS"
     COMMON=(-hide_banner -loglevel error -y -framerate 30 -i "$OUT/comp/comp_%04d.png" -frames:v "$NFR"

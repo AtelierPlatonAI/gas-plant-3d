@@ -20,12 +20,13 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import story as ST  # noqa: E402
-from common import (FPS, MASTER_H, MASTER_W, N_FRAMES, NBSP, FLUID_COLORS, Scenario, clamp, fr_number, hex_to_rgb,
+from common import (CUT, FPS, MASTER_H, MASTER_W, N_FRAMES, NBSP, FLUID_COLORS, Scenario, clamp, fr_number, hex_to_rgb,
                     interp, load_json, sim_of_video, smoothstep)  # noqa: E402
 
 S = MASTER_W / 1080.0  # 2.0: sizes below are given in 1080 px units
 INK = (30, 35, 40)
 GREY = (96, 104, 112)
+INCIDENT_RED = (216, 56, 46)  # #D8382E, the H2 red of the pipes
 CARD_ALPHA = 0.92
 FONT_DIR = HERE.parent / "assets" / "fonts"
 F_SEMI = FONT_DIR / "Inter-SemiBold.ttf"
@@ -199,14 +200,25 @@ def window_alpha(t, a, b, fade):
     return clamp(min((t - a) / fade, (b - t) / fade))
 
 
+def caption_alpha(cap, t):
+    if CUT == "v2":
+        # sequential: the old caption has faded out at the boundary, the new one fades in after it
+        f = ST.CAPTION_FADE_V2
+        return clamp(min((t - cap["start"]) / f, (cap["end"] - t) / f))
+    # v1 cross fade: a caption fades out during the fade-in of the next one (no hole between captions)
+    return clamp(min((t - cap["start"]) / ST.CAPTION_FADE, (cap["end"] + ST.CAPTION_FADE - t) / ST.CAPTION_FADE))
+
+
 def draw_captions(canvas, ctx, t):
     for cap in ctx.caps:
-        # cross fade: a caption fades out during the fade-in of the next one (no hole between captions)
-        al = clamp(min((t - cap["start"]) / ST.CAPTION_FADE, (cap["end"] + ST.CAPTION_FADE - t) / ST.CAPTION_FADE))
+        al = caption_alpha(cap, t)
         if al <= 0:
             continue
         max_w = (1080 - 2 * 44 - 2 * 28) * S
-        size, lines = fit_distance_lines(cap["text"], max_w)
+        incident = bool(cap.get("incident"))
+        dot_r, dot_gap = 9 * S, 16 * S
+        extra = 2 * dot_r + dot_gap if incident else 0.0  # room for the red dot of an incident caption
+        size, lines = fit_distance_lines(cap["text"], max_w - extra)
         f = font(F_SEMI, size)
         lh = size * 1.22 * S
         small = cap.get("small")
@@ -216,16 +228,22 @@ def draw_captions(canvas, ctx, t):
             w = max(w, text_w(small, fs))
         pad_x, pad_y = 30 * S, 20 * S
         h = len(lines) * lh + (34 * S if small else 0) + 2 * pad_y - (size * 0.22 * S)
-        cw = int(w + 2 * pad_x)
+        cw = int(w + 2 * pad_x + extra)
         x = (canvas.width - cw) / 2
         y = 62 * S
         draw_card(canvas, x, y, cw, int(h), al)
+        if incident:
+            # calm red accent: a dot with a faint ring, left of the text, centred on the card
+            cx, cy = x + pad_x + dot_r, y + h / 2
+            draw_aa_polyline(canvas, [(cx, cy), (cx, cy)], 0.1, INCIDENT_RED, al * 0.18, dots=[(cx, cy, dot_r * 1.75)])
+            draw_aa_polyline(canvas, [(cx, cy), (cx, cy)], 0.1, INCIDENT_RED, al, dots=[(cx, cy, dot_r)])
+        xc = canvas.width / 2 + extra / 2
         yy = y + pad_y + size * 0.86 * S
         for l in lines:
-            draw_text(canvas, (canvas.width / 2, yy), l, f, INK, al, anchor="ms")
+            draw_text(canvas, (xc, yy), l, f, INK, al, anchor="ms")
             yy += lh
         if small:
-            draw_text(canvas, (canvas.width / 2, yy + 4 * S - size * 0.22 * S), small, fs, GREY, al, anchor="ms")
+            draw_text(canvas, (xc, yy + 4 * S - size * 0.22 * S), small, fs, GREY, al, anchor="ms")
 
 
 def fit_distance_lines(txt, max_w):
@@ -246,6 +264,8 @@ def label_status(ctx, node, sim_t):
         if r is None:
             return None
         on = sc.at(r, sim_t) > 0.95
+        if CUT == "v2":  # the card turns red at the trip itself, with the incident caption
+            on = sim_t < sc.events["asu_trip"]["t"] if "asu_trip" in sc.events else on
         return ((60, 170, 90), f"en{NBSP}marche") if on else ((214, 48, 40), f"à{NBSP}l’arrêt")
     if node == "N2_BACKUP":
         r = sc.unit("N2_BACKUP", "running")
@@ -370,13 +390,58 @@ def plan_labels(ctx, frames):
             vs = [series[kk][1]["vis"] for kk in range(max(0, k - 6), min(len(series), k + 7))
                   if series[kk][1] is not None]
             it["vis_s"] = sum(vs) / len(vs)
+        if CUT == "v2":
+            set_label_visibility(series)
     return raw
+
+
+def set_label_visibility(series):
+    """v2: a card is either shown or hidden. The occlusion flag is cleaned (visible blips under 10 frames are
+    dropped, occlusions under 6 frames are ignored), then smoothed into a short fade, so that a card never sits
+    faintly on screen over an anchor that is hidden."""
+    flags = [1 if (it is not None and it["vis"]) else 0 for (_, it) in series]
+    n = len(flags)
+
+    def runs(value):
+        k = 0
+        while k < n:
+            if flags[k] == value:
+                j = k
+                while j < n and flags[j] == value:
+                    j += 1
+                yield k, j
+                k = j
+            else:
+                k += 1
+
+    for (a, b) in list(runs(1)):
+        if b - a < 10:
+            for k in range(a, b):
+                flags[k] = 0
+    for (a, b) in list(runs(0)):
+        if a > 0 and b < n and b - a < 6:
+            for k in range(a, b):
+                flags[k] = 1
+    for k, (_, it) in enumerate(series):
+        if it is None:
+            continue
+        acc = wsum = 0.0
+        for dk in range(-7, 8):
+            kk = k + dk
+            if 0 <= kk < n:
+                w = math.exp(-0.5 * (dk / 2.5) ** 2)
+                acc += w * flags[kk]
+                wsum += w
+        it["vis_a"] = acc / wsum
 
 
 def draw_labels(canvas, ctx, fr):
     items = ctx.plan.get(fr, []) if ctx.plan else []
     for it in items:
-        al = it["al"] * smoothstep((it.get("vis_s", it["vis"]) - 0.6) / 0.35)
+        if "vis_a" in it:  # v2: shown or hidden, with a short fade
+            al = it["al"] * smoothstep(it["vis_a"])
+        else:
+            al = it["al"] * smoothstep((it.get("vis_s", it["vis"]) - 0.6) / 0.35)
         if al <= 0.01:
             continue
         w, h = it["w"], it["h"]

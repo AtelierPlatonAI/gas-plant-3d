@@ -19,8 +19,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--frame", type=int, required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--lens", type=float, default=46.0)
-    ap.add_argument("--shift", type=float, default=0.0)
+    ap.add_argument("--lens", type=float, default=35.0)
+    ap.add_argument("--shift", type=float, default=0.05)
     ap.add_argument("--samples", type=int, default=48)
     args = ap.parse_args(argv)
     scene = bpy.context.scene

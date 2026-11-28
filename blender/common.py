@@ -22,13 +22,14 @@ SUN_ELEVATION_DEG = 42.0
 SUN_TRUE_AZIMUTH_DEG = 135.0
 
 if CUT == "v2":
-    DURATION_S = 36.3
+    DURATION_S = 39.5
     # Video time -> simulation time. Key 1 is the start of normal operation (boundary streams start at sim 4 s).
     # The follow shots run at about 10 to 13 simulated seconds per video second (spec/video_v2.md). Keys are set from
     # the front arrivals computed by fronts.py (python3 blender/check_camera.py prints them): gas front at the
-    # synthesis loop at sim 102 s, drain of the N2 line from the ASU trip (302.7 s) to the compressor (335 s),
-    # H2 front on h2_to_flare from 360.9 to 398.9 s.
-    TIMELINE_VIDEO = [0.0, 4.5, 12.5, 14.5, 15.3, 18.7, 20.3, 24.1, 25.3, 30.3, 34.3, 36.3]
+    # synthesis loop at sim 102 s (12.5 s), then 5 s of wide view with everything flowing (sim 290 s at 17.5 s),
+    # drain of the N2 line from the ASU trip (302.7 s) to the compressor (335 s), H2 front on h2_to_flare from
+    # 360.9 to 398.9 s.
+    TIMELINE_VIDEO = [0.0, 4.5, 12.5, 17.5, 18.3, 21.7, 23.5, 27.3, 28.5, 33.5, 37.5, 39.5]
     TIMELINE_SIM = [0.0, 4.0, 102.0, 290.0, 302.7, 335.0, 359.0, 399.0, 420.0, 800.0, 1600.0, 2400.0]
     START_FILL = "cascade"  # fronts.py: causal start-up fill
     PIPE_BUILD_WINDOW, PIPE_BUILD_DUR = (3.4, 4.45), 0.8  # video seconds: pipes are drawn before the first fill
