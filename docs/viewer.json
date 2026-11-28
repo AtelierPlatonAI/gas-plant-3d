@@ -1,0 +1,729 @@
+{
+ "version": 1,
+ "camera": {
+  "home": {
+   "position": [
+    -398.84,
+    148.243,
+    229.536
+   ],
+   "target": [
+    -150.89,
+    6.0,
+    -45.84
+   ]
+  },
+  "home_phone": {
+   "position": [
+    -402.338,
+    215.681,
+    326.947
+   ],
+   "target": [
+    -150.89,
+    6.0,
+    -45.84
+   ]
+  }
+ },
+ "sun": {
+  "direction": [
+   0.103,
+   0.669,
+   0.736
+  ],
+  "elevation_deg": 42.0,
+  "azimuth_deg": 172.0,
+  "true_azimuth_deg": 135.0
+ },
+ "bounds": {
+  "min": [
+   -544.467,
+   -2.342,
+   -237.502
+  ],
+  "max": [
+   164.276,
+   55.0,
+   96.034
+  ]
+ },
+ "nodes": {
+  "ASU": {
+   "label_fr": "Séparation d’air",
+   "description_fr": "Sépare l’air en azote et en oxygène à très basse température (boîte froide).",
+   "objects": [
+    "eq_ASU_COLDBOX",
+    "eq_ASU_MAIN",
+    "eq_ASU_AIR_INTAKE",
+    "eq_ASU_O2_TANK"
+   ],
+   "label_anchor": [
+    -309.85,
+    46.0,
+    -1.93
+   ],
+   "tag": "COLD BOX",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "N2_BACKUP": {
+   "label_fr": "Secours azote",
+   "description_fr": "Azote liquide stocké puis vaporisé à l’air ambiant quand la séparation d’air s’arrête.",
+   "objects": [
+    "eq_N2B_N2_TANK",
+    "eq_N2B_VAPORISER_1",
+    "eq_N2B_VAPORISER_2"
+   ],
+   "label_anchor": [
+    -320.6,
+    10.0,
+    -34.12
+   ],
+   "tag": "VAPORISERS",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "DESULF": {
+   "label_fr": "Désulfuration",
+   "description_fr": "Retire le soufre du gaz naturel avant le reformage.",
+   "objects": [
+    "eq_DSF_01R001",
+    "eq_DSF_01R002A",
+    "eq_DSF_01R002B",
+    "eq_DSF_MIXING",
+    "eq_DSF_MANIFOLD",
+    "eq_DSF_NG_COMPR_1",
+    "eq_DSF_NG_COMPR_2"
+   ],
+   "label_anchor": [
+    -33.74,
+    13.0,
+    -27.34
+   ],
+   "tag": "01R001",
+   "evidence": "inferred",
+   "label_priority": 1
+  },
+  "REFORMER": {
+   "label_fr": "Reformeur",
+   "description_fr": "Four qui transforme gaz naturel et vapeur en gaz de synthèse riche en hydrogène.",
+   "objects": [
+    "eq_REF_03B001",
+    "eq_REF_03V901",
+    "eq_REF_FLUE_1",
+    "eq_REF_FLUE_2",
+    "eq_REF_FLUE_3",
+    "eq_REF_SCR",
+    "eq_REF_03K001",
+    "eq_REF_03K002"
+   ],
+   "label_anchor": [
+    -25.14,
+    23.0,
+    -67.91
+   ],
+   "tag": "03B001",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "CO_SHIFT": {
+   "label_fr": "Conversion du CO",
+   "description_fr": "Convertit le monoxyde de carbone en hydrogène supplémentaire.",
+   "objects": [
+    "eq_COS_STRUCTURE",
+    "eq_COS_04R001",
+    "eq_COS_04R002",
+    "eq_COS_04F001",
+    "eq_COS_04F002"
+   ],
+   "label_anchor": [
+    -68.06,
+    17.0,
+    -24.68
+   ],
+   "tag": "CO CONVERSION",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "PSA": {
+   "label_fr": "PSA",
+   "description_fr": "Purifie l’hydrogène par adsorption modulée en pression.",
+   "objects": [
+    "eq_PSA_06U100",
+    "eq_PSA_V01",
+    "eq_PSA_V02",
+    "eq_PSA_V03",
+    "eq_PSA_V04",
+    "eq_PSA_V05",
+    "eq_PSA_V06",
+    "eq_PSA_V07",
+    "eq_PSA_V08",
+    "eq_PSA_V09",
+    "eq_PSA_V10",
+    "eq_PSA_V11",
+    "eq_PSA_V12",
+    "eq_PSA_V13",
+    "eq_PSA_V14",
+    "eq_PSA_V15"
+   ],
+   "label_anchor": [
+    -112.06,
+    5.5,
+    -23.52
+   ],
+   "tag": "06U100",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "H2_FLARE": {
+   "label_fr": "Torchère H₂",
+   "description_fr": "Brûle l’hydrogène en excès quand le réseau n’est pas équilibré.",
+   "objects": [
+    "eq_FLR_06V801"
+   ],
+   "label_anchor": [
+    -143.62,
+    27.5,
+    -9.04
+   ],
+   "tag": "06V801",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "SYNGAS_COMP": {
+   "label_fr": "Compression du gaz de synthèse",
+   "description_fr": "Comprime le mélange azote + hydrogène vers la boucle de synthèse.",
+   "objects": [
+    "eq_SYN_07K001"
+   ],
+   "label_anchor": [
+    -202.68,
+    7.0,
+    -62.08
+   ],
+   "tag": "07K001",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "NH3_SYNTH": {
+   "label_fr": "Synthèse d’ammoniac",
+   "description_fr": "Réacteur où l’azote et l’hydrogène forment l’ammoniac.",
+   "objects": [
+    "eq_NH3_08R003"
+   ],
+   "label_anchor": [
+    -192.76,
+    23.0,
+    -34.77
+   ],
+   "tag": "08R003",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "NH3_STARTUP_HEATER": {
+   "label_fr": "Réchauffeur de démarrage",
+   "description_fr": "Four d’appoint qui chauffe le convertisseur au démarrage.",
+   "objects": [
+    "eq_NH3_08B001"
+   ],
+   "label_anchor": [
+    -187.15,
+    19.0,
+    -34.78
+   ],
+   "tag": "08B001",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "REFRIG": {
+   "label_fr": "Réfrigération",
+   "description_fr": "Refroidit l’ammoniac pour le liquéfier.",
+   "objects": [
+    "eq_RFG_09K001",
+    "eq_RFG_09E001",
+    "eq_RFG_09D001",
+    "eq_RFG_09P002A",
+    "eq_RFG_09P002B"
+   ],
+   "label_anchor": [
+    -225.09,
+    6.0,
+    -61.61
+   ],
+   "tag": "09K001",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "NH3_RECOV": {
+   "label_fr": "Récupération NH₃",
+   "description_fr": "Récupère l’ammoniac des gaz de purge.",
+   "objects": [
+    "eq_REC_10C001",
+    "eq_REC_10C002",
+    "eq_REC_10C003"
+   ],
+   "label_anchor": [
+    -239.73,
+    26.0,
+    -38.81
+   ],
+   "tag": "10C002",
+   "evidence": "inferred",
+   "label_priority": 1
+  },
+  "NH3_FLARE": {
+   "label_fr": "Torchère NH₃",
+   "description_fr": "Torchère de sécurité de l’ammoniac (veilleuse seule ici).",
+   "objects": [
+    "eq_FLR_06V802"
+   ],
+   "label_anchor": [
+    -231.96,
+    22.5,
+    -9.0
+   ],
+   "tag": "06V802",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "STEAM_TURB": {
+   "label_fr": "Turbines à vapeur",
+   "description_fr": "Turbines à vapeur qui entraînent les compresseurs.",
+   "objects": [
+    "eq_STT_07K001_TURBINE"
+   ],
+   "label_anchor": [
+    -197.51,
+    6.5,
+    -62.09
+   ],
+   "tag": null,
+   "evidence": "inferred",
+   "label_priority": 1
+  },
+  "BFW": {
+   "label_fr": "Eau de chaudière",
+   "description_fr": "Eau d’alimentation des chaudières.",
+   "objects": [
+    "eq_BFW_82D001",
+    "eq_BFW_82P001A",
+    "eq_BFW_82P001B"
+   ],
+   "label_anchor": [
+    -0.89,
+    4.23,
+    -65.13
+   ],
+   "tag": "82D001",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "POLISH": {
+   "label_fr": "Traitement de l’eau",
+   "description_fr": "Traite l’eau avant son entrée en chaudière.",
+   "objects": [
+    "eq_POL_DEMIN"
+   ],
+   "label_anchor": [
+    27.22,
+    9.0,
+    -69.41
+   ],
+   "tag": "DEMIN",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "COOLING_WATER": {
+   "label_fr": "Tour de refroidissement",
+   "description_fr": "Tour de refroidissement : l’eau chaude est refroidie par des ventilateurs.",
+   "objects": [
+    "eq_CW_TOWER"
+   ],
+   "label_anchor": [
+    -311.5,
+    15.0,
+    -81.63
+   ],
+   "tag": "COOLING TOWER",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "IA_PA": {
+   "label_fr": "Air instruments",
+   "description_fr": "Air comprimé pour les instruments et l’usine.",
+   "objects": [
+    "eq_IAP_COMP",
+    "eq_IAP_AIR_INTAKE"
+   ],
+   "label_anchor": [
+    48.03,
+    7.0,
+    -45.19
+   ],
+   "tag": "IA/PA AIR COMP",
+   "evidence": "labelled",
+   "label_priority": 1
+  },
+  "SUBSTATION": {
+   "label_fr": "Poste électrique",
+   "description_fr": "Poste électrique du site.",
+   "objects": [
+    "eq_SUB_BLDG"
+   ],
+   "label_anchor": [
+    -157.66,
+    8.0,
+    -80.26
+   ],
+   "tag": "SUB STATION BLDG",
+   "evidence": "labelled",
+   "label_priority": 1
+  }
+ },
+ "streams": {
+  "air_to_asu": {
+   "node": "pipe_air_to_asu",
+   "fluid": "air",
+   "color": "#9ccbea",
+   "from": "IN_AIR_ASU",
+   "to": "ASU",
+   "length_m": 38.603,
+   "diameter_m": 1.035
+  },
+  "o2_export": {
+   "node": "pipe_o2_export",
+   "fluid": "o2",
+   "color": "#4db6b0",
+   "from": "ASU",
+   "to": "OUT_O2",
+   "length_m": 410.773,
+   "diameter_m": 0.5
+  },
+  "n2_to_syngas_comp": {
+   "node": "pipe_n2_to_syngas_comp",
+   "fluid": "n2",
+   "color": "#2f6bd8",
+   "from": "ASU",
+   "to": "SYNGAS_COMP",
+   "length_m": 168.865,
+   "diameter_m": 0.5
+  },
+  "n2_backup": {
+   "node": "pipe_n2_backup",
+   "fluid": "n2",
+   "color": "#2f6bd8",
+   "from": "N2_BACKUP",
+   "to": "SYNGAS_COMP",
+   "length_m": 148.133,
+   "diameter_m": 0.5
+  },
+  "ng_feed": {
+   "node": "pipe_ng_feed",
+   "fluid": "natural_gas",
+   "color": "#d4a12a",
+   "from": "IN_NG_FEED",
+   "to": "DESULF",
+   "length_m": 113.378,
+   "diameter_m": 0.5
+  },
+  "desulf_to_reformer": {
+   "node": "pipe_desulf_to_reformer",
+   "fluid": "natural_gas",
+   "color": "#d4a12a",
+   "from": "DESULF",
+   "to": "REFORMER",
+   "length_m": 40.032,
+   "diameter_m": 0.5
+  },
+  "ng_fuel": {
+   "node": "pipe_ng_fuel",
+   "fluid": "natural_gas",
+   "color": "#d4a12a",
+   "from": "IN_NG_FUEL",
+   "to": "REFORMER",
+   "length_m": 100.794,
+   "diameter_m": 0.5
+  },
+  "high_btu_offgas": {
+   "node": "pipe_high_btu_offgas",
+   "fluid": "fuel_gas",
+   "color": "#b9783a",
+   "from": "IN_HIGH_BTU_OFFGAS",
+   "to": "REFORMER",
+   "length_m": 96.904,
+   "diameter_m": 0.5
+  },
+  "reformed_gas": {
+   "node": "pipe_reformed_gas",
+   "fluid": "syngas",
+   "color": "#d9967a",
+   "from": "REFORMER",
+   "to": "CO_SHIFT",
+   "length_m": 72.004,
+   "diameter_m": 1.15
+  },
+  "shifted_gas": {
+   "node": "pipe_shifted_gas",
+   "fluid": "syngas",
+   "color": "#d9967a",
+   "from": "CO_SHIFT",
+   "to": "PSA",
+   "length_m": 73.475,
+   "diameter_m": 0.517
+  },
+  "h2_export": {
+   "node": "pipe_h2_export",
+   "fluid": "h2",
+   "color": "#d8382e",
+   "from": "PSA",
+   "to": "OUT_H2",
+   "length_m": 181.533,
+   "diameter_m": 0.5
+  },
+  "psa_offgas": {
+   "node": "pipe_psa_offgas",
+   "fluid": "fuel_gas",
+   "color": "#b9783a",
+   "from": "PSA",
+   "to": "REFORMER",
+   "length_m": 110.184,
+   "diameter_m": 1.15
+  },
+  "h2_spillback": {
+   "node": "pipe_h2_spillback",
+   "fluid": "h2",
+   "color": "#d8382e",
+   "from": "PSA",
+   "to": "REFORMER",
+   "length_m": 105.384,
+   "diameter_m": 0.5
+  },
+  "h2_to_syngas_comp": {
+   "node": "pipe_h2_to_syngas_comp",
+   "fluid": "h2",
+   "color": "#d8382e",
+   "from": "PSA",
+   "to": "SYNGAS_COMP",
+   "length_m": 116.364,
+   "diameter_m": 0.5
+  },
+  "h2_to_flare": {
+   "node": "pipe_h2_to_flare",
+   "fluid": "h2",
+   "color": "#d8382e",
+   "from": "PSA",
+   "to": "H2_FLARE",
+   "length_m": 69.146,
+   "diameter_m": 1.15
+  },
+  "nh3_syngas": {
+   "node": "pipe_nh3_syngas",
+   "fluid": "nh3_syngas",
+   "color": "#c25fb3",
+   "from": "SYNGAS_COMP",
+   "to": "NH3_SYNTH",
+   "length_m": 36.374,
+   "diameter_m": 0.5
+  },
+  "startup_heat": {
+   "node": "pipe_startup_heat",
+   "fluid": "nh3_syngas",
+   "color": "#c25fb3",
+   "from": "NH3_STARTUP_HEATER",
+   "to": "NH3_SYNTH",
+   "length_m": 10.748,
+   "diameter_m": 0.5
+  },
+  "nh3_to_refrig": {
+   "node": "pipe_nh3_to_refrig",
+   "fluid": "nh3",
+   "color": "#8a4fd0",
+   "from": "NH3_SYNTH",
+   "to": "REFRIG",
+   "length_m": 59.644,
+   "diameter_m": 0.5
+  },
+  "refrig_to_nh3": {
+   "node": "pipe_refrig_to_nh3",
+   "fluid": "nh3",
+   "color": "#8a4fd0",
+   "from": "REFRIG",
+   "to": "NH3_SYNTH",
+   "length_m": 57.284,
+   "diameter_m": 0.5
+  },
+  "nh3_export": {
+   "node": "pipe_nh3_export",
+   "fluid": "nh3",
+   "color": "#8a4fd0",
+   "from": "REFRIG",
+   "to": "OUT_NH3",
+   "length_m": 302.493,
+   "diameter_m": 0.5
+  },
+  "nh3_to_recovery": {
+   "node": "pipe_nh3_to_recovery",
+   "fluid": "nh3",
+   "color": "#8a4fd0",
+   "from": "NH3_SYNTH",
+   "to": "NH3_RECOV",
+   "length_m": 55.933,
+   "diameter_m": 0.5
+  },
+  "recovery_to_nh3": {
+   "node": "pipe_recovery_to_nh3",
+   "fluid": "nh3",
+   "color": "#8a4fd0",
+   "from": "NH3_RECOV",
+   "to": "NH3_SYNTH",
+   "length_m": 51.887,
+   "diameter_m": 0.5
+  },
+  "nh3_fuel_gas": {
+   "node": "pipe_nh3_fuel_gas",
+   "fluid": "fuel_gas",
+   "color": "#b9783a",
+   "from": "NH3_SYNTH",
+   "to": "REFORMER",
+   "length_m": 193.5,
+   "diameter_m": 0.5
+  },
+  "nh3_synth_to_reformer": {
+   "node": "pipe_nh3_synth_to_reformer",
+   "fluid": "steam",
+   "color": "#c9cdd2",
+   "from": "NH3_SYNTH",
+   "to": "REFORMER",
+   "length_m": 185.484,
+   "diameter_m": 0.5
+  },
+  "nh3_to_flare": {
+   "node": "pipe_nh3_to_flare",
+   "fluid": "nh3",
+   "color": "#8a4fd0",
+   "from": "NH3_SYNTH",
+   "to": "NH3_FLARE",
+   "length_m": 74.195,
+   "diameter_m": 0.5
+  },
+  "reformer_steam": {
+   "node": "pipe_reformer_steam",
+   "fluid": "steam",
+   "color": "#c9cdd2",
+   "from": "REFORMER",
+   "to": "STEAM_TURB",
+   "length_m": 195.482,
+   "diameter_m": 0.575
+  },
+  "steam_export": {
+   "node": "pipe_steam_export",
+   "fluid": "steam",
+   "color": "#c9cdd2",
+   "from": "STEAM_TURB",
+   "to": "OUT_STEAM",
+   "length_m": 275.076,
+   "diameter_m": 0.517
+  },
+  "bfw_to_reformer": {
+   "node": "pipe_bfw_to_reformer",
+   "fluid": "water",
+   "color": "#4fa36a",
+   "from": "BFW",
+   "to": "REFORMER",
+   "length_m": 47.453,
+   "diameter_m": 0.5
+  },
+  "bfw_to_nh3_synth": {
+   "node": "pipe_bfw_to_nh3_synth",
+   "fluid": "water",
+   "color": "#4fa36a",
+   "from": "BFW",
+   "to": "NH3_SYNTH",
+   "length_m": 215.656,
+   "diameter_m": 0.5
+  },
+  "polish_to_bfw": {
+   "node": "pipe_polish_to_bfw",
+   "fluid": "water",
+   "color": "#4fa36a",
+   "from": "POLISH",
+   "to": "BFW",
+   "length_m": 55.493,
+   "diameter_m": 0.5
+  },
+  "ro_water": {
+   "node": "pipe_ro_water",
+   "fluid": "water",
+   "color": "#4fa36a",
+   "from": "IN_RO_WATER_BFW",
+   "to": "POLISH",
+   "length_m": 54.043,
+   "diameter_m": 0.5
+  },
+  "condensate": {
+   "node": "pipe_condensate",
+   "fluid": "water",
+   "color": "#4fa36a",
+   "from": "IN_CONDENSATE",
+   "to": "POLISH",
+   "length_m": 53.633,
+   "diameter_m": 0.5
+  },
+  "river_water": {
+   "node": "pipe_river_water",
+   "fluid": "water",
+   "color": "#4fa36a",
+   "from": "IN_RIVER_WATER",
+   "to": "COOLING_WATER",
+   "length_m": 10.793,
+   "diameter_m": 0.5
+  },
+  "air_to_iapa": {
+   "node": "pipe_air_to_iapa",
+   "fluid": "air",
+   "color": "#9ccbea",
+   "from": "IN_AIR_IAPA",
+   "to": "IA_PA",
+   "length_m": 5.929,
+   "diameter_m": 0.5
+  }
+ },
+ "flames": {
+  "H2_FLARE": [
+   -143.62,
+   55.0,
+   -9.04
+  ],
+  "NH3_FLARE": [
+   -231.96,
+   45.0,
+   -9.0
+  ]
+ },
+ "fogs": [
+  [
+   -320.6,
+   1.2,
+   -34.12
+  ],
+  [
+   -310.55,
+   1.2,
+   -34.13
+  ]
+ ],
+ "plumes": [
+  [
+   -311.5,
+   17.0,
+   -81.63
+  ]
+ ],
+ "credits_fr": [
+  "Maquette 3D construite à partir du plan d’implantation Uhde (2013) et du schéma procédé du dossier public INVISTA (EPA, région 6).",
+  "Positions lues sur le plan, équipements modélisés de façon simplifiée : ce n’est pas l’usine réelle.",
+  "Simulation réalisée avec DWSIM (GPL v3), valeurs plausibles.",
+  "atelier-platon.ai"
+ ]
+}

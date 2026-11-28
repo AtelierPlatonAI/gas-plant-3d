@@ -2,6 +2,15 @@
 
 A walkable 3D model of a real gas plant, animated by a process simulation.
 
+**[Walk around the plant and replay the incident in your browser](https://atelierplatonai.github.io/gas-plant-3d/)** · [video (26 s)](https://atelierplatonai.github.io/gas-plant-3d/invista-h2-nh3-1080x1350.mp4)
+
+Scenario: the air separation unit trips. Nitrogen runs short, the liquid nitrogen backup starts (60 %), the ammonia
+synthesis slows down, the hydrogen it no longer uses goes to the flare, operators ramp the reformer down and the flare goes out.
+
+> Not the real plant. The public file gives the drawings and the burner duties only: flows, pressures and controller
+> settings are plausible assumptions. DWSIM computes the plant at each operating point; the transitions (gas headers,
+> valves, controllers, operator ramp) are a simplified model in Python. Not affiliated with INVISTA or thyssenkrupp Uhde.
+
 Case study: the INVISTA combined hydrogen / ammonia unit (Victoria, Texas), from its public 2013
 greenhouse gas permit application (US EPA Region 6 archive). The PFD gives what is connected to what,
 the Uhde plot plan gives where things are.
@@ -12,9 +21,9 @@ the Uhde plot plan gives where things are.
 |---|---|---|
 | 1 | Plant graph from the PFD (`data/invista/graph.json`) | done |
 | 2 | DWSIM feasibility (headless, Python, dynamic mode with PID) | done |
-| 3 | 3D scene on the plot plan (Blender + three.js, reusing kg-to-3d) | todo |
-| 4 | DWSIM model of the scenario (ASU trip) | todo |
-| 5 | Replay the simulated time series in the 3D viewer | todo |
+| 3 | Layout from the plot plan (`scripts/layout.py`: 119 objects, affine fit on 6 points, pipes sized from flows) | done |
+| 4 | Scenario (`sim/run_scenario.py`: DWSIM steady-state maps + Python dynamics, sensitivity in `sim/out/sensitivity.md`) | done |
+| 5 | Blender scene and video (`blender/`), web viewer (`web/`, built into `docs/` by `scripts/build_site.py`) | done |
 
 ## Layout
 
@@ -48,3 +57,7 @@ controllers, apply the scheduled events.
   Consultants, September 2013: https://archive.epa.gov/region6/6pd/air/pd-r/ghg/web/pdf/invista-ammonia-unit-app.pdf
 - Plot plan: Uhde (ThyssenKrupp) USAPL-PI-LD-00001 rev B, concept plot plan option B, 2013.
 - DWSIM: https://github.com/DanWBR/dwsim (GPL v3).
+- three.js (MIT) for the web viewer, Blender for the scene and the video.
+
+The drawings are reproduced from the public EPA archive and credited to their authors; they will be removed on request.
+Code: MIT license (see LICENSE).

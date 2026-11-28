@@ -1,0 +1,136 @@
+{
+ "version": 1,
+ "nodes": {
+  "ASU": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "COLD BOX"
+  },
+  "N2_BACKUP": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "VAPORISERS"
+  },
+  "COOLING_WATER": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "COOLING TOWER"
+  },
+  "REFRIG": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "09K001"
+  },
+  "SYNGAS_COMP": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "07K001"
+  },
+  "STEAM_TURB": {
+   "priority": 1,
+   "evidence": "inferred",
+   "tag": null
+  },
+  "NH3_RECOV": {
+   "priority": 1,
+   "evidence": "inferred",
+   "tag": "10C002"
+  },
+  "NH3_SYNTH": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "08R003"
+  },
+  "NH3_STARTUP_HEATER": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "08B001"
+  },
+  "H2_FLARE": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "06V801"
+  },
+  "NH3_FLARE": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "06V802"
+  },
+  "SUBSTATION": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "SUB STATION BLDG"
+  },
+  "REFORMER": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "03B001"
+  },
+  "CO_SHIFT": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "CO CONVERSION"
+  },
+  "DESULF": {
+   "priority": 1,
+   "evidence": "inferred",
+   "tag": "01R001"
+  },
+  "PSA": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "06U100"
+  },
+  "BFW": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "82D001"
+  },
+  "POLISH": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "DEMIN"
+  },
+  "IA_PA": {
+   "priority": 1,
+   "evidence": "labelled",
+   "tag": "IA/PA AIR COMP"
+  }
+ },
+ "routes": {
+  "air_to_asu": 0.9,
+  "o2_export": 0.15,
+  "n2_to_syngas_comp": 0.15,
+  "n2_backup": 0.125,
+  "ng_feed": 0.2,
+  "desulf_to_reformer": 0.3,
+  "ng_fuel": 0.3,
+  "high_btu_offgas": 0.125,
+  "reformed_gas": 1.0,
+  "shifted_gas": 0.45,
+  "h2_export": 0.25,
+  "psa_offgas": 1.0,
+  "h2_spillback": 0.1,
+  "h2_to_syngas_comp": 0.25,
+  "h2_to_flare": 1.0,
+  "nh3_syngas": 0.125,
+  "startup_heat": 0.1,
+  "nh3_to_refrig": 0.2,
+  "refrig_to_nh3": 0.15,
+  "nh3_export": 0.1,
+  "nh3_to_recovery": 0.1,
+  "recovery_to_nh3": 0.1,
+  "nh3_fuel_gas": 0.1,
+  "nh3_synth_to_reformer": 0.25,
+  "nh3_to_flare": 0.15,
+  "reformer_steam": 0.5,
+  "steam_export": 0.45,
+  "bfw_to_reformer": 0.25,
+  "bfw_to_nh3_synth": 0.15,
+  "polish_to_bfw": 0.25,
+  "ro_water": 0.2,
+  "condensate": 0.15,
+  "river_water": 0.2,
+  "air_to_iapa": 0.3
+ }
+}
