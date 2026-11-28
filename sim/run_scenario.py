@@ -41,9 +41,13 @@ BACKUP_FRACTION = 0.60         # N2 backup capacity (fraction of nominal N2)
 BACKUP_RAMP_S = 90.0
 BACKUP_START_BAR = 23.6        # auto start below this N2 network pressure
 N2_SUCTION_BAR = 22.0          # synthesis compressor suction pressure
-N2_NET_CAPACITY = 6.0         # kmol of N2 per bar in the network (about 250 m3 at 24 bar)
+H2_EQUIPMENT_M3 = 150.0        # assumed: PSA product drum and collectors, added to the piping volume
+N2_EQUIPMENT_M3 = 100.0        # assumed: N2 buffer vessel and collectors, added to the piping volume
+NETWORK_T_K = 313.15           # gas temperature used to turn a volume into kmol per bar
+LAYOUT_PATH = ROOT / "data" / "invista" / "layout.json"
+H2_PRESSURED_STREAMS = ("h2_export", "h2_to_syngas_comp", "h2_spillback")   # the flare line is downstream of the flare valve
+N2_STREAMS = ("n2_to_syngas_comp", "n2_backup")
 N2_VALVE_OPEN_NOMINAL = 0.7    # N2 flow valve opening at nominal flow
-H2_NET_CAPACITY = 60.0         # kmol of H2 per bar (about 1500 m3 with the PSA vessels and piping)
 SPILLBACK_MAX_T_H = 0.8        # H2 return to the reformer burners, limited capacity
 FLARE_MAX_T_H = 9.0            # H2 flare valve capacity
 PIC_KC = 3.0                   # H2 network pressure controller (output per bar)
@@ -70,6 +74,22 @@ NATIVE_DYNAMIC_NOTE = (
     "la pression suit le bilan matière), mais il n'a pas été retenu car un ballon DWSIM n'a qu'une seule sortie gaz et le "
     "diviseur n'a pas de mode piloté par des vannes, donc un réseau à quatre sorties régulées (export, synthèse, retour, "
     "torchère) ne peut pas être construit, et chaque résolution du schéma complet prend plusieurs secondes.")
+
+
+def piping_volume_m3(streams):
+    """Internal volume of the routes of the given streams, from layout.json (diameter and length_m)."""
+    layout = json.loads(LAYOUT_PATH.read_text())
+    routes = {r["stream"]: r for r in layout["routes"]}
+    return sum(np.pi / 4.0 * routes[sid]["diameter"] ** 2 * routes[sid]["length_m"] for sid in streams)
+
+
+def network_capacities():
+    """kmol per bar of the H2 and N2 networks (piping from layout.json plus assumed equipment), ideal gas."""
+    v_h2 = piping_volume_m3(H2_PRESSURED_STREAMS) + H2_EQUIPMENT_M3
+    v_n2 = piping_volume_m3(N2_STREAMS) + N2_EQUIPMENT_M3
+    per_bar = lambda v: v * 1e5 / (8.314 * NETWORK_T_K) / 1000.0   # noqa: E731
+    return {"h2_m3": v_h2, "n2_m3": v_n2, "h2": per_bar(v_h2), "n2": per_bar(v_n2),
+            "h2_pipe_m3": v_h2 - H2_EQUIPMENT_M3, "n2_pipe_m3": v_n2 - N2_EQUIPMENT_M3}
 
 
 def lerp(x, xs, ys):
@@ -170,7 +190,11 @@ class Maps:
 
 
 # ------------------------------------------------------------------ dynamics
-def simulate(maps):
+def simulate(maps, vol_scale=1.0, gain_scale=1.0, ramp_scale=1.0):
+    cap = network_capacities()
+    n2_cap, h2_cap = cap["n2"] * vol_scale, cap["h2"] * vol_scale
+    kc = PIC_KC * gain_scale
+    ramp_rate = RAMP_RATE_PER_MIN * ramp_scale
     nom = maps.d["nominal"]
     n2_nom = nom["n2_kmol_h"]
     mw_n2 = im.MW["Nitrogen"]
@@ -196,7 +220,7 @@ def simulate(maps):
         r = min(max((t - T_TRIP) / ASU_RUNDOWN_S, 0.0), 1.0)
         asu = 1.0 - (3 * r * r - 2 * r ** 3)
         # operator load setpoint
-        l_set = max(L_FINAL, 1.0 - RAMP_RATE_PER_MIN / 60.0 * max(t - T_RAMP_START, 0.0)) if t >= T_RAMP_START else 1.0
+        l_set = max(L_FINAL, 1.0 - ramp_rate / 60.0 * max(t - T_RAMP_START, 0.0)) if t >= T_RAMP_START else 1.0
 
         # --- N2 network
         supply = asu * n2_nom + st["backup"]
@@ -211,7 +235,7 @@ def simulate(maps):
                             l_set=l_set, l_ng=st["l_ng"], l_h2=st["l_h2"], l_fire=st["l_fire"], ph=st["ph"],
                             p_prod=p_prod, sb=sb, fl=fl, u=st["x_sb"] * 0.5 + st["x_fl"] * 0.5))
         # --- derivatives (explicit Euler)
-        st["pn"] += DT * (supply - st["fn"]) / (3600.0 * N2_NET_CAPACITY)
+        st["pn"] += DT * (supply - st["fn"]) / (3600.0 * n2_cap)
         st["pn"] = max(st["pn"], N2_SUCTION_BAR)
         st["fn"] += DT * (fn_target - st["fn"]) / 5.0
         if st["pn"] < BACKUP_START_BAR:
@@ -225,15 +249,16 @@ def simulate(maps):
         st["l_fire"] += DT * (st["l_ng"] - st["l_fire"]) / TAU_FIRING_S
         # H2 pressure controller, split range: 0 to 0.5 return valve, 0.5 to 1 flare valve
         err = st["ph"] - p_h_sp
-        u_unsat = PIC_KC * (err + st["integ"])
+        u_unsat = kc * (err + st["integ"])
         if not ((u_unsat >= 1.0 and err > 0) or (u_unsat <= 0.0 and err < 0)):
             st["integ"] += DT * err / PIC_TI_S
-        u = min(max(PIC_KC * (err + st["integ"]), 0.0), 1.0)
+        u = min(max(kc * (err + st["integ"]), 0.0), 1.0)
         st["x_sb"] += DT * (min(2 * u, 1.0) - st["x_sb"]) / 5.0
         st["x_fl"] += DT * (min(max(2 * u - 1.0, 0.0), 1.0) - st["x_fl"]) / 5.0
-        st["ph"] += DT * (p_prod - export_kmol_h - st["s"] - sb - fl) / (3600.0 * H2_NET_CAPACITY)
+        st["ph"] += DT * (p_prod - export_kmol_h - st["s"] - sb - fl) / (3600.0 * h2_cap)
     sim = {key: np.array([r[key] for r in rec]) for key in rec[0]}
     sim["export_kmol_h"] = export_kmol_h
+    sim["capacity"] = cap
     sim["consts"] = dict(mw_h2=mw_h2, mw_n2=mw_n2, backup_max=backup_max, sb_max=sb_max, fl_max=fl_max,
                          n2_nom=n2_nom, syn_h2_nom=syn_h2_nom, h2_prod_nom=h2_prod_nom)
     return sim
@@ -302,7 +327,7 @@ def build_streams(maps, sim):
     add("h2_to_flare", sim["fl"] * mw, "python", c["fl_max"] * mw, 40.0, 2.0)
 
     # ---- ammonia loop
-    add("nh3_syngas", sim["s"] * mw + sim["fn"] * c["mw_n2"] / 1000.0, "scaled", None, 40.0, s["FRESH_GAS"]["P_bar"] + 2.0)
+    add("nh3_syngas", sim["s"] * mw + sim["fn"] * c["mw_n2"] / 1000.0, "scaled", None, 40.0, s["FRESH_COLD"]["P_bar"])
     add("startup_heat", np.zeros(n), "python", 5.0)
     nh3_t_h = syn("nh3_t_h")
     refrig_t_h = syn("chiller_mw") * 1000.0 / DH_LATENT_NH3_KJ_KG * 3.6
@@ -336,10 +361,66 @@ def build_streams(maps, sim):
     cooling_mw = h2("gas_cooler_mw", l_h2) + syn("cooling_mw") + syn("chiller_mw") + shaft_refrig_mw
     add("river_water", cooling_mw * 1000.0 / DH_EVAP_WATER_KJ_KG * 3.6 * COOLING_MAKEUP_FACTOR, "scaled")
     add("air_to_iapa", np.full(n, IAPA_AIR_T_H), "python")
+    add_phase_density(out, s)
     derived = dict(firing_mw=firing_mw, offgas_mw=offgas_mw, purge_mw=purge_mw, sb_mw=sb_mw, ng_fuel_mw=ng_fuel_mw,
                    nh3_t_d=nh3_t_h * 24.0, steam_raised=steam_raised, ng_t_h=ng_t_h, cooling_mw=cooling_mw,
                    proc_nom=proc_nom)
     return out, derived
+
+
+# ------------------------------------------------------------------ phase and density (contract 4b)
+def add_phase_density(out, s):
+    """phase (gas or liquid, steam counts as gas) and density_kg_m3 at the design point and at the link T and P.
+
+    Links computed from a DWSIM stream use its density (rescaled to the link T and P with the same compressibility
+    when the link conditions differ). Other links use a reasonable physical value (ideal gas, steam tables, liquids)."""
+    def dw(tag, t_c=None, p_bar=None):
+        v = s[tag]
+        rho = v["rho"]
+        if t_c is not None and p_bar is not None:
+            rho *= (p_bar / v["P_bar"]) * (v["T_c"] + 273.15) / (t_c + 273.15)
+        return rho
+
+    table = {
+        "air_to_asu": ("gas", dw("AIR", 30.0, 1.0)),
+        "o2_export": ("gas", dw("O2_PRODUCT")),
+        "n2_to_syngas_comp": ("gas", dw("N2_HEADER")),
+        "n2_backup": ("gas", dw("N2_HEADER", 15.0, 24.0)),
+        "ng_feed": ("gas", dw("NG_FEED")),
+        "desulf_to_reformer": ("gas", dw("NG_FEED", 380.0, 29.0)),
+        "ng_fuel": ("gas", dw("NG_FEED", 25.0, 4.0)),
+        "high_btu_offgas": ("gas", dw("NG_FEED", 25.0, 4.0)),
+        "reformed_gas": ("gas", dw("REFORMED_GAS")),
+        "shifted_gas": ("gas", dw("PSA_FEED")),
+        "h2_export": ("gas", dw("H2_PRODUCT", 40.0, 26.0)),
+        "psa_offgas": ("gas", dw("PSA_OFFGAS", 40.0, 1.5)),
+        "h2_spillback": ("gas", dw("H2_PRODUCT", 40.0, 26.0)),
+        "h2_to_syngas_comp": ("gas", dw("H2_PRODUCT", 40.0, 26.0)),
+        "h2_to_flare": ("gas", dw("H2_PRODUCT", 40.0, 2.0)),
+        "nh3_syngas": ("gas", dw("FRESH_COLD")),
+        "startup_heat": ("gas", dw("FRESH_COLD", 400.0, s["FRESH_COLD"]["P_bar"])),
+        "nh3_to_refrig": ("liquid", dw("NH3_PRODUCT")),
+        "refrig_to_nh3": ("liquid", 682.0),            # saturated liquid ammonia at -33 C
+        "nh3_export": ("liquid", 682.0),
+        "nh3_to_recovery": ("gas", dw("PURGE_GAS")),
+        "recovery_to_nh3": ("liquid", 610.0),          # liquid ammonia at 20 C
+        "nh3_fuel_gas": ("gas", dw("PURGE_GAS", 40.0, 4.0)),
+        "nh3_synth_to_reformer": ("gas", 20.1),        # saturated steam, 40 bar
+        "nh3_to_flare": ("gas", 0.9),                  # ammonia vapour, 1.3 bar, 20 C
+        "reformer_steam": ("gas", 10.9),               # superheated steam, 40 bar, 540 C
+        "steam_export": ("gas", 10.9),
+        "bfw_to_reformer": ("liquid", 951.0),          # boiler feed water, 110 C
+        "bfw_to_nh3_synth": ("liquid", 951.0),
+        "polish_to_bfw": ("liquid", 985.0),
+        "ro_water": ("liquid", 997.0),
+        "condensate": ("liquid", 980.0),
+        "river_water": ("liquid", 997.0),
+        "air_to_iapa": ("gas", 1.15),                  # ambient air, 1 bar, 30 C
+    }
+    assert set(table) == set(out), f"phase table mismatch: {set(out) ^ set(table)}"
+    for sid, (phase, rho) in table.items():
+        out[sid]["phase"] = phase
+        out[sid]["density_kg_m3"] = round(float(rho), 3)
 
 
 # ------------------------------------------------------------------ events

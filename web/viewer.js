@@ -23,7 +23,9 @@ const MAX_LABELS = IS_PHONE ? 6 : 10;
 
 const GREY = '#B9BCBF';            // pipe without flow (art_direction.md)
 const FLOW_THRESHOLD = 0.03;       // flow / design below this counts as "no flow"
-const FRONT_SPEED = 30;            // m per real second, colour front along a pipe
+const FRONT_K = 4;                 // colour fronts travel at (real fluid velocity) / K in simulated time (contract 4b)
+// Default densities (kg/m3) and phase until scenario.json carries density_kg_m3 and phase.
+const DENSITY = { h2: 2, n2: 25, o2: 25, air: 5, natural_gas: 20, fuel_gas: 10, syngas: 8, nh3_syngas: 8, steam: 15, nh3: 640, water: 990 };
 const FLAME_MAX_LENGTH = { H2_FLARE: 12, NH3_FLARE: 4 }; // m at full flame
 const SPEEDS = [30, 60, 120];      // simulated seconds per real second
 const WIND = new THREE.Vector3(0.7071, 0, -0.7071); // toward plant north east (three frame)
@@ -262,7 +264,13 @@ async function main() {
     fetchJSON('layout_meta.json').catch(() => null),
   ]);
   if (meta.version !== 1) throw new Error(`Unsupported viewer.json version ${meta.version}`);
-  const layNodes = (layMeta && layMeta.nodes) || {};
+  const layNodes = (layMeta && layMeta.nodes) || {}; // fallback only: viewer.json nodes carry tag, evidence, label_priority
+  const layRoutes = (layMeta && layMeta.routes) || {};
+  const nodeInfo = (nid) => {
+    const n = (meta.nodes || {})[nid] || {};
+    const lm = layNodes[nid] || {};
+    return { priority: n.label_priority || lm.priority || 1, evidence: n.evidence || lm.evidence || null, tag: n.tag || lm.tag || null };
+  };
 
   // ------------------------------------------------------------ renderer, scene, camera
 
@@ -445,7 +453,7 @@ async function main() {
     if (!obj) { console.warn(`Pipe ${s.node} not found in the GLB`); continue; }
     const fluidColor = new THREE.Color(s.color || FLUID_COLORS[s.fluid] || '#888888');
     const pipe = { id: sid, fluid: s.fluid, color: fluidColor, from: s.from, to: s.to, meshes: [], uniforms: [], length: 0, hasUV: true,
-      A: 0, B: 1, moving: false, ratio: 0, flow: 0, design: 1 };
+      A: 0, B: 1, moving: false, ratio: 0, flow: 0, design: 1, lastFlow: 0, area: 0.1, density: DENSITY[s.fluid] || 10 };
     for (const mesh of meshesOf(obj)) {
       mesh.material = mesh.material.clone(); // contract: one material per pipe, but never share by accident
       patchPipeMaterial(mesh.material, fluidColor);
@@ -454,9 +462,13 @@ async function main() {
       if (!mesh.geometry.attributes.uv) pipe.hasUV = false;
       pipe.length = Math.max(pipe.length, estimateLength(mesh.geometry));
     }
+    if (s.length_m > 0) pipe.length = s.length_m; // exact length of the route, else estimated from the UVs
     if (!pipe.length) pipe.length = 100;
+    const diameter = s.diameter_m || layRoutes[sid] || 0.4;
+    pipe.area = Math.PI * diameter * diameter / 4;
     const sd = scen && scen.streams && scen.streams[sid];
     pipe.series = sd ? sd.mass_flow_t_h : null;
+    if (sd && sd.density_kg_m3 > 0) pipe.density = sd.density_kg_m3;
     pipe.design = sd ? (sd.design_mass_flow_t_h > 0 ? sd.design_mass_flow_t_h : Math.max(1e-6, ...sd.mass_flow_t_h)) : 1;
     const soft = clamp(5 / pipe.length, 0.004, 0.05);
     for (const u of pipe.uniforms) u.uSoft.value = soft;
@@ -478,14 +490,18 @@ async function main() {
     if (snap || !p.hasUV) {
       p.A = flowing ? 0 : 1; p.B = 1; p.moving = false;
     } else {
-      const v = (FRONT_SPEED * Math.max(1, player.speed / 60)) / p.length; // u per real second
+      // Real velocity = mass flow / (density x area); the front moves at velocity / K in simulated time.
+      // A stopped stream drains at the velocity it had before it stopped.
+      if (flowing) p.lastFlow = p.flow;
+      const velocity = Math.max(p.lastFlow, 0.05 * p.design) * (1000 / 3600) / (p.density * p.area); // m/s
+      const v = (velocity / FRONT_K) * dt / p.length; // u advanced this frame (dt is simulated seconds)
       if (flowing) {
         if (p.A >= p.B - 1e-4) { p.A = 0; p.B = 0; } // empty pipe: fill again from the source
-        p.A = Math.max(0, p.A - v * dt);
-        p.B = Math.min(1, p.B + v * dt);
+        p.A = Math.max(0, p.A - v);
+        p.B = Math.min(1, p.B + v);
         p.moving = p.A > 0 || p.B < 1;
       } else {
-        p.A = Math.min(1, p.A + v * dt); // the colour drains from the source toward the destination
+        p.A = Math.min(1, p.A + v); // the colour drains from the source toward the destination
         if (p.A >= p.B) { p.A = 1; p.B = 1; }
         p.moving = p.A < p.B;
       }
@@ -623,8 +639,7 @@ async function main() {
 
   const labels = [];
   for (const [nid, n] of Object.entries(nodes)) {
-    const lm = layNodes[nid];
-    const priority = lm && lm.priority ? lm.priority : 1;
+    const priority = nodeInfo(nid).priority;
     if (priority >= 3 || !n.label_anchor) continue;
     const el = document.createElement('div');
     el.className = 'tag';
@@ -914,7 +929,7 @@ async function main() {
     if (!nodes[nid]) return;
     selected = nid;
     const n = nodes[nid];
-    const lm = layNodes[nid];
+    const lm = nodeInfo(nid);
     $('fiche-title').textContent = n.label_fr || nid;
     const chip = $('fiche-evidence');
     if (lm && lm.evidence) {
@@ -1216,7 +1231,8 @@ async function main() {
     const snap = snapPending;
     snapPending = false;
     let moving = false;
-    for (const p of pipes) { updatePipe(p, player.t, dt, snap); if (p.moving) moving = true; }
+    const simDt = player.playing ? dt * player.speed : 0; // fronts only travel while the simulation runs
+    for (const p of pipes) { updatePipe(p, player.t, simDt, snap); if (p.moving) moving = true; }
     fogActivity = backupPipe ? clamp(backupPipe.ratio, 0, 1) : 0;
     updateFlames(player.t, simTime);
     updateLabelStates(player.t);
@@ -1254,7 +1270,7 @@ async function main() {
       if (player.t >= duration) { player.t = duration; pause(); }
       dirty = true;
     }
-    if (player.playing || snapPending || pipesMoving || uiT !== player.t) {
+    if (player.playing || snapPending || uiT !== player.t) {
       pipesMoving = updateScenario(dt);
       uiT = player.t;
       dirty = true;
@@ -1356,7 +1372,7 @@ async function main() {
     get renderCount() { return renderCount; },
     get flames() { return flames.map((f) => ({ node: f.node, level: f.level, visible: f.mesh.visible })); },
     get fogActivity() { return fogActivity; },
-    get moving() { return pipesMoving || Boolean(tween); },
+    get moving() { return (player.playing && pipesMoving) || Boolean(tween); },
     setTime, play, pause, select, closeFiche, flyHome, render: requestRender,
     setSpeed: (s) => { player.speed = s; speedBtn.textContent = `×${s}`; },
     visibleLabels: () => labels.filter((l) => l.shown).map((l) => l.nid),

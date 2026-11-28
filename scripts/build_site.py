@@ -35,7 +35,7 @@ def die(message):
 
 
 def layout_meta(layout):
-    """Per node: label priority (min over its objects), evidence and tag of its main object."""
+    """Fallback for viewers of older viewer.json: per node label priority, evidence and tag, and pipe diameters."""
     nodes = {}
     for obj in layout["objects"]:
         node = obj.get("node")
@@ -45,7 +45,8 @@ def layout_meta(layout):
         priority = obj.get("label_priority", 3)
         if priority < entry["priority"]:
             entry.update(priority=priority, evidence=obj.get("evidence"), tag=obj.get("tag"))
-    return {"version": 1, "nodes": nodes}
+    routes = {r["stream"]: r["diameter"] for r in layout.get("routes", [])}
+    return {"version": 1, "nodes": nodes, "routes": routes}
 
 
 def make_poster(dest):

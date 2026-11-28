@@ -83,6 +83,11 @@ def main():
         check(finite_nonneg(flow), f"{sid}: mass_flow_t_h must be finite and >= 0")
         check(isinstance(s.get("design_mass_flow_t_h"), (int, float)) and s["design_mass_flow_t_h"] > 0, f"{sid}: design_mass_flow_t_h must be > 0")
         check(s.get("source") in SOURCES, f"{sid}: source must be one of {sorted(SOURCES)}")
+        check(s.get("phase") in ("gas", "liquid"), f"{sid}: phase must be gas or liquid")
+        rho = s.get("density_kg_m3")
+        if check(isinstance(rho, (int, float)) and np.isfinite(rho), f"{sid}: density_kg_m3 missing"):
+            lo, hi = (0.05, 400.0) if s.get("phase") == "gas" else (500.0, 1100.0)
+            check(lo <= rho <= hi, f"{sid}: density {rho} kg/m3 outside {lo} to {hi} for a {s.get('phase')}")
         if "temperature_c" in s:
             check(len(s["temperature_c"]) == n and bool(np.all(np.isfinite(s["temperature_c"]))), f"{sid}: temperature_c length or values")
         if "pressure_bar" in s:

@@ -47,6 +47,7 @@ All sizing values are assumed (see `meta.assumptions_fr` in `data/invista/scenar
 | PURGE_GAS | -25 | 149.0 | 62 | 0.57 | Hydrogen 0.714, Nitrogen 0.263, Ammonia 0.022 |
 | RECYCLE_RETURN | -23 | 152.0 | 12436 | 114.39 | Hydrogen 0.714, Nitrogen 0.263, Ammonia 0.022 |
 | LOOP_GAS | -25 | 149.0 | 12498 | 114.97 | Hydrogen 0.714, Nitrogen 0.263, Ammonia 0.022 |
+| FRESH_COLD | 40 | 152.0 | 4940 | 42.16 | Hydrogen 0.749, Nitrogen 0.251 |
 | HOT_FEED | 500 | 30.0 | 11443 | 202.90 | Water 0.754, Methane 0.234, Ethane 0.007 |
 | PREREF_OUT | 438 | 30.0 | 11781 | 202.90 | Water 0.718, Methane 0.227, Hydrogen 0.036, Carbon monoxide 0.014 |
 | COOLED_1 | 350 | 27.5 | 15927 | 202.90 | Hydrogen 0.472, Water 0.346, Carbon monoxide 0.086, Carbon dioxide 0.057 |
