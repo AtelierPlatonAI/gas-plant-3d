@@ -3,7 +3,7 @@
 Usage: ~/opt/blender-5.2.5-linux-x64/blender -b -P web/dev/make_test_glb.py [-- --layout PATH --out DIR]
 
 Simple boxes and cylinders only: this is NOT the real scene, it only lets the web viewer be tested
-before the Blender worker exports the real one. Reads data/invista/layout.stub.json by default.
+before the Blender worker exports the real one. Reads data/invista/layout.json by default (layout.stub.json with --stub).
 """
 import json
 import math
@@ -22,7 +22,8 @@ def arg(name, default):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
-LAYOUT = arg("--layout", os.path.join(ROOT, "data/invista/layout.stub.json"))
+_real = os.path.join(ROOT, "data/invista/layout.json")
+LAYOUT = arg("--layout", _real if os.path.exists(_real) and "--stub" not in argv else os.path.join(ROOT, "data/invista/layout.stub.json"))
 OUT = arg("--out", os.path.join(ROOT, "out/web"))
 os.makedirs(OUT, exist_ok=True)
 layout = json.load(open(LAYOUT))
@@ -39,6 +40,11 @@ COLORS = {
     "fan": "#3A3F44", "wall": "#E2DED6", "roof": "#8C8F92", "machine": "#6F767D", "motor": "#2F5D8A",
     "pad": "#CFCBC3", "asphalt": "#4A4C50", "gravel": "#B5AC9C", "grass": "#7E9A55", "ballast": "#8A8378",
 }
+
+
+def named(prefix, ident):
+    """Site node name: prefix + id, without a double prefix (rack_main, not rack_rack_main)."""
+    return ident if ident.startswith(prefix) else prefix + ident
 
 
 def srgb_to_linear(c):
@@ -129,30 +135,41 @@ box("ground", (gw, gh, 0.2), ((x0 + x1) / 2, (y0 + y1) / 2, -0.1), mat("grass", 
 for pad in layout["site"]["pads"]:
     xs = [p[0] for p in pad["polygon"]]
     ys = [p[1] for p in pad["polygon"]]
-    box("pad_" + pad["id"], (max(xs) - min(xs), max(ys) - min(ys), 0.2),
+    box(named("pad_", pad["id"]), (max(xs) - min(xs), max(ys) - min(ys), 0.2),
         ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2, 0.05), mat("pad", 0.9))
+def segments(polyline):
+    for a, b in zip(polyline, polyline[1:]):
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        if length > 0.01:
+            yield a, b, length, math.atan2(b[1] - a[1], b[0] - a[0])
+
+
+def strip(name, polyline, width, thickness, z, material_, parent=None):
+    for k, (a, b, length, ang) in enumerate(segments(polyline)):
+        box(f"{name}_{k}" if k else name, (length, width, thickness), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z),
+            material_, parent, rot_z=ang)
+
+
 for road in layout["site"]["roads"]:
-    p, q = road["polyline"][0], road["polyline"][-1]
-    box("road_" + road["id"], (abs(q[0] - p[0]) or road["width"], abs(q[1] - p[1]) or road["width"], 0.2),
-        ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.08), mat("asphalt", 0.95))
+    strip(named("road_", road["id"]), road["polyline"], road["width"], 0.2, 0.08, mat("asphalt", 0.95))
 for rail in layout["site"]["rail"]:
-    p, q = rail["polyline"][0], rail["polyline"][-1]
-    box("rail_" + rail["id"], (abs(q[0] - p[0]) or 8, abs(q[1] - p[1]) or 8, 0.2),
-        ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.08), mat("ballast", 1.0))
+    strip(named("rail_", rail["id"]), rail["polyline"], 3.5 * rail.get("tracks", 1), 0.2, 0.08, mat("ballast", 1.0))
 for rack in layout["site"]["pipe_rack"]:
-    p, q = rack["polyline"][0], rack["polyline"][-1]
-    holder = bpy.data.objects.new("rack_" + rack["id"], None)
+    rname = named("rack_", rack["id"])
+    holder = bpy.data.objects.new(rname, None)
     link(holder)
-    length = abs(q[0] - p[0])
-    cx, cy = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
-    for i, lv in enumerate(rack["levels"]):
-        box(f"rack_{rack['id']}_beam{i}", (length, rack["width"], 0.35), (cx, cy, lv - 0.5), mat("steel", 0.5, 0.6), holder)
-    n = int(length // 15)
-    for k in range(n + 1):
-        x = p[0] + k * length / n
-        for dy in (-rack["width"] / 2 + 0.4, rack["width"] / 2 - 0.4):
-            box(f"rack_{rack['id']}_col{k}_{dy:.0f}", (0.5, 0.5, rack["levels"][-1]), (x, cy + dy, rack["levels"][-1] / 2),
-                mat("steel", 0.5, 0.6), holder)
+    for k, (a, b, length, ang) in enumerate(segments(rack["polyline"])):
+        cx, cy = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        for i, lv in enumerate(rack["levels"]):
+            box(f"{rname}_beam{k}_{i}", (length, rack["width"], 0.35), (cx, cy, lv - 0.5), mat("steel", 0.5, 0.6), holder, rot_z=ang)
+        n = max(1, int(length // 15))
+        for c in range(n + 1):
+            f = c / n
+            px, py = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+            for side in (-1, 1):
+                off = side * (rack["width"] / 2 - 0.4)
+                box(f"{rname}_col{k}_{c}_{side}", (0.5, 0.5, rack["levels"][-1]),
+                    (px - math.sin(ang) * off, py + math.cos(ang) * off, rack["levels"][-1] / 2), mat("steel", 0.5, 0.6), holder)
 
 # ---------------------------------------------------------------- equipment
 
@@ -301,7 +318,8 @@ for node, o in main_obj.items():
     empty("label_" + node, (t[0], t[1], t[2] + 3))
     objs = ["eq_" + x["id"] for x in layout["objects"] if x["node"] == node]
     nodes_json[node] = {"label_fr": o["label_fr"], "description_fr": DESC.get(node, ""), "objects": objs,
-                        "label_anchor": [t[0], t[2] + 3, -t[1]]}
+                        "label_anchor": [t[0], t[2] + 3, -t[1]], "tag": o["tag"], "evidence": o["evidence"],
+                        "label_priority": o["label_priority"]}
 for o in layout["objects"]:
     if o["shape"] == "flare":
         empty("flame_" + o["node"], top(o))
@@ -317,7 +335,10 @@ streams_json = {}
 for r in layout["routes"]:
     s = next(s for s in graph["streams"] if s["id"] == r["stream"])
     streams_json[r["stream"]] = {"node": "pipe_" + r["stream"], "fluid": r["fluid"], "color": FLUID[r["fluid"]],
-                                 "from": s["from"], "to": s["to"]}
+                                 "from": s["from"], "to": s["to"],
+                                 "length_m": round(sum((Vector(r["points"][i + 1]) - Vector(r["points"][i])).length
+                                                       for i in range(len(r["points"]) - 1)), 2),
+                                 "diameter_m": r["diameter"]}
 
 # sun: elevation 42, true azimuth 135 (south east), plant frame rotated by true_north_deg
 el, az_true = 42.0, 135.0
