@@ -8,8 +8,9 @@
 #   blender/render.sh export              GLB + viewer.json -> out/web/
 #
 # Cut: GP3D_CUT=v1 (default, the published 26 s video, output in out/) or GP3D_CUT=v2 (follow the fronts and the
-# flare close-up, output in out/v2/). GP3D_CUT=v3 is v2 starting 1 s later (common.TRIM_START_S): it reuses the v2
-# scene and frames (out/v2/) and writes its composed frames and videos to out/v3/; run `render.sh encode`.
+# flare close-up, output in out/v2/). GP3D_CUT=v3 and v4 are v2 starting 1 s and 2 s later (common.TRIM_START_S):
+# they reuse the v2 scene and frames (out/v2/) and write their composed frames and videos to out/v3/ and out/v4/;
+# run `render.sh encode`.
 # The frame count comes from blender/common.py (N_FRAMES).
 #   blender/render.sh encode              compose, mp4, thumbnail, frame sheet from the existing raw frames
 # Inputs (override by environment): LAYOUT, GRAPH, SCENARIO, PLAN.
@@ -33,11 +34,11 @@ if [ "$GP3D_CUT" = "v2" ]; then
 fi
 COMP="$OUT/comp"
 VID="$OUT/video"
-if [ "$GP3D_CUT" = "v3" ]; then
+if [ "$GP3D_CUT" = "v3" ] || [ "$GP3D_CUT" = "v4" ]; then
   OUT="$ROOT/out/v2"  # scene, raw frames, labels and poster of v2
-  COMP="$ROOT/out/v3/comp"
-  VID="$ROOT/out/v3/video"
-  NAME="invista-h2-nh3-v3"
+  COMP="$ROOT/out/$GP3D_CUT/comp"
+  VID="$ROOT/out/$GP3D_CUT/video"
+  NAME="invista-h2-nh3-$GP3D_CUT"
   POSTER_T=30
 fi
 NFR="$(python3 -c "import sys; sys.path.insert(0, '$ROOT/blender'); import common; print(common.N_FRAMES)")"

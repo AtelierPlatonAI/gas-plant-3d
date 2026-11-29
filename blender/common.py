@@ -9,11 +9,13 @@ import os
 from pathlib import Path
 
 # Cut selection (read once): "v1" is the published 26 s video, "v2" follows the colour fronts (spec/video_v2.md),
-# "v3" is the v2 cut encoded from 1 s later (less time on the paper plan): same scene, same rendered frames.
+# "v3" and "v4" are the v2 cut encoded from 1 s and 2 s later (less time on the paper plan): same scene, same
+# rendered frames.
 VARIANT = os.environ.get("GP3D_CUT", "v1")
-if VARIANT not in ("v1", "v2", "v3"):
-    raise ValueError(f"GP3D_CUT must be v1, v2 or v3, got {VARIANT!r}")
-CUT = "v2" if VARIANT == "v3" else VARIANT
+TRIM_BY_VARIANT = {"v2": 0.0, "v3": 1.0, "v4": 2.0}  # video seconds cut at the start of the encoded video
+if VARIANT not in ("v1", *TRIM_BY_VARIANT):
+    raise ValueError(f"GP3D_CUT must be v1, v2, v3 or v4, got {VARIANT!r}")
+CUT = "v2" if VARIANT in TRIM_BY_VARIANT else VARIANT
 
 FPS = 30
 MASTER_W, MASTER_H = 2160, 2700
@@ -34,7 +36,7 @@ if CUT == "v2":
     TIMELINE_VIDEO = [0.0, 4.5, 12.5, 17.5, 18.3, 21.7, 23.5, 27.3, 28.5, 33.5, 37.5, 39.5]
     TIMELINE_SIM = [0.0, 4.0, 102.0, 290.0, 302.7, 335.0, 359.0, 399.0, 420.0, 800.0, 1600.0, 2400.0]
     START_FILL = "cascade"  # fronts.py: causal start-up fill
-    TRIM_START_S = 1.0 if VARIANT == "v3" else 0.0  # v3: the encoded video starts here (1 s less on the plan)
+    TRIM_START_S = TRIM_BY_VARIANT[VARIANT]  # the encoded video starts here
     PIPE_BUILD_WINDOW, PIPE_BUILD_DUR = (3.4, 4.45), 0.8  # video seconds: pipes are drawn before the first fill
     # Build-up of the plant (video seconds): paper wipe (start, end), paper hidden at, equipment rise (first start,
     # spread of the starts, duration), context rise (start, duration), rack rise (start, duration)
