@@ -2,7 +2,7 @@
 
 A walkable 3D model of a real gas plant, animated by a process simulation.
 
-**[Walk around the plant and replay the incident in your browser](https://atelierplatonai.github.io/gas-plant-3d/)** · [video (40 s)](https://atelierplatonai.github.io/gas-plant-3d/invista-h2-nh3-v2-1080x1350.mp4) · [first cut (26 s)](https://atelierplatonai.github.io/gas-plant-3d/invista-h2-nh3-1080x1350.mp4)
+**[Walk around the plant and replay the incident in your browser](https://atelierplatonai.github.io/gas-plant-3d/)** · [video (38 s)](https://atelierplatonai.github.io/gas-plant-3d/invista-h2-nh3-v3-1080x1350.mp4) · [first cut (26 s)](https://atelierplatonai.github.io/gas-plant-3d/invista-h2-nh3-1080x1350.mp4)
 
 Scenario: the air separation unit trips. Nitrogen runs short, the liquid nitrogen backup starts (60 %), the ammonia
 synthesis slows down, the hydrogen it no longer uses goes to the flare, operators ramp the reformer down and the flare goes out.
