@@ -5,7 +5,7 @@ Shared by build_scene.py (camera), project_labels.py and compose.py (text). Pure
 
 import math
 
-from common import (CUT, FPS, N_FRAMES, SUN_ELEVATION_DEG, TIMELINE_VIDEO, Scenario, clamp, interp, sim_of_video,
+from common import (CUT, FPS, N_FRAMES, SUN_ELEVATION_DEG, TIMELINE_VIDEO, TRIM_START_S, Scenario, clamp, interp, sim_of_video,
                     video_of_sim)
 
 SENSOR_W = 36.0
@@ -132,7 +132,9 @@ def captions_v2(scen):
     t_backup = scen.event_video_time("backup_start", 21.2) if scen else 21.2
     t0_incident = min(t_trip - 0.2, t_backup - CAPTION_MIN_S)
     return [
-        {"start": 0.0, "end": 2.5, "text": CAPTION_INTRO[0], "small": CAPTION_INTRO[1]},
+        # the encoded video starts at TRIM_START_S: the intro caption starts there and keeps its minimum time
+        {"start": TRIM_START_S, "end": max(2.5, TRIM_START_S + CAPTION_MIN_S), "text": CAPTION_INTRO[0],
+         "small": CAPTION_INTRO[1]},
         {"start": 4.7, "end": 7.3, "text": CAPTION_V2_NG},
         {"start": 7.3, "end": 9.9, "text": CAPTION_V2_H2},
         {"start": 9.9, "end": SHOT_V2["f1"][1], "text": CAPTION_V2_SYN},

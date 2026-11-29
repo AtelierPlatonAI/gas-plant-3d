@@ -8,10 +8,12 @@ import math
 import os
 from pathlib import Path
 
-# Cut selection (read once): "v1" is the published 26 s video, "v2" follows the colour fronts (spec/video_v2.md).
-CUT = os.environ.get("GP3D_CUT", "v1")
-if CUT not in ("v1", "v2"):
-    raise ValueError(f"GP3D_CUT must be v1 or v2, got {CUT!r}")
+# Cut selection (read once): "v1" is the published 26 s video, "v2" follows the colour fronts (spec/video_v2.md),
+# "v3" is the v2 cut encoded from 1 s later (less time on the paper plan): same scene, same rendered frames.
+VARIANT = os.environ.get("GP3D_CUT", "v1")
+if VARIANT not in ("v1", "v2", "v3"):
+    raise ValueError(f"GP3D_CUT must be v1, v2 or v3, got {VARIANT!r}")
+CUT = "v2" if VARIANT == "v3" else VARIANT
 
 FPS = 30
 MASTER_W, MASTER_H = 2160, 2700
@@ -32,6 +34,7 @@ if CUT == "v2":
     TIMELINE_VIDEO = [0.0, 4.5, 12.5, 17.5, 18.3, 21.7, 23.5, 27.3, 28.5, 33.5, 37.5, 39.5]
     TIMELINE_SIM = [0.0, 4.0, 102.0, 290.0, 302.7, 335.0, 359.0, 399.0, 420.0, 800.0, 1600.0, 2400.0]
     START_FILL = "cascade"  # fronts.py: causal start-up fill
+    TRIM_START_S = 1.0 if VARIANT == "v3" else 0.0  # v3: the encoded video starts here (1 s less on the plan)
     PIPE_BUILD_WINDOW, PIPE_BUILD_DUR = (3.4, 4.45), 0.8  # video seconds: pipes are drawn before the first fill
     # Build-up of the plant (video seconds): paper wipe (start, end), paper hidden at, equipment rise (first start,
     # spread of the starts, duration), context rise (start, duration), rack rise (start, duration)
@@ -46,11 +49,13 @@ else:
     TIMELINE_VIDEO = [0.0, 6.0, 10.0, 11.5, 16.0, 21.0, 24.0, 26.0]
     TIMELINE_SIM = [0.0, 0.0, 240.0, 300.0, 370.0, 1100.0, 1600.0, 2400.0]
     START_FILL = "order"  # fixed start per fluid, in process order
+    TRIM_START_S = 0.0
     PIPE_BUILD_WINDOW, PIPE_BUILD_DUR = (4.3, 5.9), 1.0
     FRONT_GLOW, FRONT_GLOW_WIDTH = 0.0, 2.4  # v1: no highlight at the front
     PIPE_MIN_D, FOLLOWED_MIN_D, FOLLOWED_STREAMS = 0.5, 0.5, ()
     BUILD = {"wipe": (2.5, 4.4), "paper_hide": 4.6, "equip": (2.9, 2.0, 1.1), "context": (3.2, 1.0), "rack": (3.6, 1.2)}
 N_FRAMES = int(round(FPS * DURATION_S))  # frames 0 .. N_FRAMES - 1
+TRIM_FRAMES = int(round(FPS * TRIM_START_S))  # frames rendered but cut from the encoded videos
 OP_START_S = TIMELINE_VIDEO[1]  # video time at which normal operation starts (v1: 6.0 s)
 
 FLUID_COLORS = {
