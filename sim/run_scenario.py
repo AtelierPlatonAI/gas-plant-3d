@@ -439,7 +439,7 @@ def detect_events(t, streams):
 
 
 LABELS_FR = {
-    "asu_trip": "La séparation d'air déclenche",
+    "asu_trip": "La séparation d'air s'arrête",
     "backup_start": "Le secours azote démarre",
     "flare_open": "L'hydrogène en trop part à la torchère",
     "operator_ramp": "On baisse la charge du reformeur",
@@ -507,7 +507,7 @@ def build_scenario(maps, sim):
     }
     scenario = {
         "version": 1,
-        "meta": {"title_fr": "La séparation d'air déclenche", "tool": "DWSIM 9.0.5", "method": method_text(maps),
+        "meta": {"title_fr": "Incident simulé : la séparation d'air s'arrête", "tool": "DWSIM 9.0.5", "method": method_text(maps),
                  "basis": basis, "assumptions_fr": assumptions_fr(maps, derived, sim)},
         "time": {"step_s": STEP_S, "duration_s": DURATION_S, "t": [int(x) for x in t]},
         "events": sorted(
@@ -583,9 +583,9 @@ def plot(scenario, derived, ev, path):
     a.set_ylabel("MMBtu/h"); a.set_title("Puissance de combustion (PCI)"); a.set_xlabel("temps simulé (s)"); mark(a)
     for a in ax.flat:
         a.grid(alpha=0.25)
-    names = {"asu_trip": "déclenchement", "backup_start": "secours", "flare_open": "torchère ouvre",
+    names = {"asu_trip": "arrêt", "backup_start": "secours", "flare_open": "torchère ouvre",
              "operator_ramp": "rampe", "flare_closed": "torchère ferme"}
-    fig.suptitle("Scénario : la séparation d'air déclenche (lignes pointillées : " + ", ".join(
+    fig.suptitle("Scénario : la séparation d'air s'arrête (lignes pointillées : " + ", ".join(
         f"{names[k]} {int(v)} s" for k, v in sorted(ev.items(), key=lambda kv: kv[1] or 0) if v is not None) + ")", fontsize=9)
     fig.tight_layout()
     fig.savefig(path, dpi=120)

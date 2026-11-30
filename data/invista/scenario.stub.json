@@ -1,7 +1,7 @@
 {
  "version": 1,
  "meta": {
-  "title_fr": "La séparation d'air déclenche",
+  "title_fr": "Incident simulé : la séparation d'air s'arrête",
   "tool": "STUB (fake numbers, schema only)",
   "method": "stub",
   "basis": {
@@ -65,7 +65,7 @@
   {
    "t": 300,
    "id": "asu_trip",
-   "label_fr": "La séparation d'air déclenche"
+   "label_fr": "La séparation d'air s'arrête"
   },
   {
    "t": 330,

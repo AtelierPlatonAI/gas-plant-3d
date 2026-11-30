@@ -1,7 +1,7 @@
 {
  "version": 1,
  "meta": {
-  "title_fr": "La séparation d'air déclenche",
+  "title_fr": "Incident simulé : la séparation d'air s'arrête",
   "tool": "DWSIM 9.0.5",
   "method": "DWSIM 9.0.5 (Peng-Robinson), piloté sans interface en Python, résout le schéma de l'usine en régime permanent : gaz naturel et vapeur, pré-reformeur d'éthane, reformeur à l'équilibre, deux conversions du CO, ballon de condensats, PSA, séparation d'air, compression et boucle de synthèse d'ammoniac avec recyclage. Le point nominal, six charges de gaz naturel et neuf disponibilités d'azote donnent des cartes. La dynamique est calculée en Python (pas de 0,25 s) : réseaux H2 et N2 (capacités, vannes, régulateur PI de pression avec partage de plage, régulation de rapport H2/N2, démarrage automatique du secours) et retards du premier ordre du procédé, qui interpole les cartes DWSIM. Ce n'est donc pas le mode dynamique natif de DWSIM, essayé d'abord : le mode dynamique natif a été testé sans interface sur un ballon de gaz avec une vanne de régulation (il fonctionne : la pression suit le bilan matière), mais il n'a pas été retenu car un ballon DWSIM n'a qu'une seule sortie gaz et le diviseur n'a pas de mode piloté par des vannes, donc un réseau à quatre sorties régulées (export, synthèse, retour, torchère) ne peut pas être construit, et chaque résolution du schéma complet prend plusieurs secondes.",
   "basis": {
@@ -276,7 +276,7 @@
   {
    "t": 300,
    "id": "asu_trip",
-   "label_fr": "La séparation d'air déclenche"
+   "label_fr": "La séparation d'air s'arrête"
   },
   {
    "t": 330,

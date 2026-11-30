@@ -116,7 +116,7 @@ def main():
     has_poster = make_poster(out / "poster.jpg")
 
     # index.html
-    scenario_title = scenario.get("meta", {}).get("title_fr", "La séparation d'air déclenche")
+    scenario_title = scenario.get("meta", {}).get("title_fr", "Incident simulé : la séparation d'air s'arrête")
     title = f"{scenario_title} · usine hydrogène et ammoniac en 3D"
     description = ("Promenez-vous dans la maquette 3D d'une usine d'hydrogène et d'ammoniac (Texas, plan public de 2013) "
                    "et rejouez une simulation : la séparation d'air s'arrête, l'azote de secours prend le relais, la torchère s'allume.")
