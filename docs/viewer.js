@@ -418,6 +418,20 @@ async function main() {
     const j = Math.min(i + 1, arr.length - 1);
     return arr[i] + (arr[j] - arr[i]) * (f - i);
   };
+  // Drain rule shared with the video (blender/fronts.py, cut v2): a stream drains as soon as the unit at one of its
+  // ends stops (its `running` series first falls under UNIT_STOP_LEVEL), not when its flow has already vanished.
+  const UNIT_STOP_LEVEL = 0.98;
+  const unitStopTime = {};
+  for (const [uid, u] of Object.entries((scen && scen.units) || {})) {
+    const run = u.running;
+    if (!run) continue;
+    for (let i = 1; i < run.length; i++) {
+      if (run[i - 1] >= UNIT_STOP_LEVEL && UNIT_STOP_LEVEL > run[i]) {
+        unitStopTime[uid] = (i - 1 + (run[i - 1] - UNIT_STOP_LEVEL) / (run[i - 1] - run[i])) * step;
+        break;
+      }
+    }
+  }
   const unitValue = (unit, key, t) => (scen && scen.units && scen.units[unit] && scen.units[unit][key] ? series(scen.units[unit][key], t) : null);
   const events = scen ? [...scen.events].sort((a, b) => a.t - b.t) : [];
   const gaugeById = new Map(scen ? scen.gauges.map((g) => [g.id, g]) : []);
@@ -453,7 +467,7 @@ async function main() {
     if (!obj) { console.warn(`Pipe ${s.node} not found in the GLB`); continue; }
     const fluidColor = new THREE.Color(s.color || FLUID_COLORS[s.fluid] || '#888888');
     const pipe = { id: sid, fluid: s.fluid, color: fluidColor, from: s.from, to: s.to, meshes: [], uniforms: [], length: 0, hasUV: true,
-      A: 0, B: 1, moving: false, ratio: 0, flow: 0, design: 1, lastFlow: 0, area: 0.1, density: DENSITY[s.fluid] || 10 };
+      A: 0, B: 1, moving: false, ratio: 0, flow: 0, design: 1, area: 0.1, density: DENSITY[s.fluid] || 10 };
     for (const mesh of meshesOf(obj)) {
       mesh.material = mesh.material.clone(); // contract: one material per pipe, but never share by accident
       patchPipeMaterial(mesh.material, fluidColor);
@@ -464,10 +478,13 @@ async function main() {
     }
     if (s.length_m > 0) pipe.length = s.length_m; // exact length of the route, else estimated from the UVs
     if (!pipe.length) pipe.length = 100;
-    const diameter = s.diameter_m || layRoutes[sid] || 0.4;
+    // front speed uses the sized pipe (layout), as the video does; diameter_m is the enlarged rendered pipe
+    const diameter = layRoutes[sid] || s.diameter_m || 0.4;
     pipe.area = Math.PI * diameter * diameter / 4;
     const sd = scen && scen.streams && scen.streams[sid];
     pipe.series = sd ? sd.mass_flow_t_h : null;
+    const stops = [unitStopTime[s.from], unitStopTime[s.to]].filter((v) => v !== undefined);
+    pipe.stopAt = stops.length ? Math.min(...stops) : null;
     if (sd && sd.density_kg_m3 > 0) pipe.density = sd.density_kg_m3;
     pipe.design = sd ? (sd.design_mass_flow_t_h > 0 ? sd.design_mass_flow_t_h : Math.max(1e-6, ...sd.mass_flow_t_h)) : 1;
     const soft = clamp(5 / pipe.length, 0.004, 0.05);
@@ -486,15 +503,15 @@ async function main() {
   function updatePipe(p, t, dt, snap) {
     p.flow = p.series ? series(p.series, t) : 0;
     p.ratio = clamp(p.flow / p.design, 0, 1.3);
-    const flowing = p.ratio > FLOW_THRESHOLD;
+    const stopped = p.stopAt !== null && t >= p.stopAt; // an end unit has stopped: drain, as in the video
+    const flowing = p.ratio > FLOW_THRESHOLD && !stopped;
     if (snap || !p.hasUV) {
       p.A = flowing ? 0 : 1; p.B = 1; p.moving = false;
     } else {
-      // Real velocity = mass flow / (density x area); the front moves at velocity / K in simulated time.
-      // A stopped stream drains at the velocity it had before it stopped.
-      if (flowing) p.lastFlow = p.flow;
-      const velocity = Math.max(p.lastFlow, 0.05 * p.design) * (1000 / 3600) / (p.density * p.area); // m/s
-      const v = (velocity / FRONT_K) * dt / p.length; // u advanced this frame (dt is simulated seconds)
+      // Fill: real velocity = mass flow / (density x area), the head moves at velocity / K in simulated time.
+      // Drain: the tail moves at the design velocity / K, as in the video (blender/fronts.py).
+      const toU = (flow) => (flow * (1000 / 3600) / (p.density * p.area) / FRONT_K) * dt / p.length;
+      const v = flowing ? toU(Math.max(p.flow, 0.05 * p.design)) : toU(p.design); // u advanced this frame
       if (flowing) {
         if (p.A >= p.B - 1e-4) { p.A = 0; p.B = 0; } // empty pipe: fill again from the source
         p.A = Math.max(0, p.A - v);
