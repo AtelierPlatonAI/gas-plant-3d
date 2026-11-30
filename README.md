@@ -29,6 +29,9 @@ This model is made for a visual demonstration. Read this before using anything f
   on the reference case only (flare peak about 3 % too high), one factor at a time sensitivity only.
 - The full model note (equations, assumptions, limits and the checks a human should do, in French):
   [https://claude.ai/artifact/WCTd5NYhya7nQyzoVZCUgb](https://claude.ai/artifact/WCTd5NYhya7nQyzoVZCUgb).
+- Pipe diameters are estimated from the design flows (20 m/s for gases, 30 m/s for steam, 2 m/s for liquids); the
+  colour fronts travel at the real velocity computed with these diameters, divided by 4. Pipes are drawn larger so
+  that they stay visible (at least 0.5 m in the 3D model, 0.6 m in the video).
 - MIT license: no warranty of any kind.
 
 Case study: the INVISTA combined hydrogen / ammonia unit (Victoria, Texas), from its public 2013
