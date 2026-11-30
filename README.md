@@ -11,6 +11,26 @@ synthesis slows down, the hydrogen it no longer uses goes to the flare, operator
 > settings are plausible assumptions. DWSIM computes the plant at each operating point; the transitions (gas headers,
 > valves, controllers, operator ramp) are a simplified model in Python. Not affiliated with INVISTA or thyssenkrupp Uhde.
 
+## Limits and precautions
+
+This model is made for a visual demonstration. Read this before using anything from it.
+
+- It shows a plausible behaviour, not the real plant, which may never have been built (the source is a 2013 permit
+  application).
+- Do not use any value from this repository to size, operate, modify, permit or inspect a plant, or to judge the
+  safety of this plant or any other.
+- Almost every value is assumed: the public file only gives the reformer burner duty.
+- The model and the code were written with an AI agent (Claude) and have not been reviewed by an independent process
+  engineer. The assumptions, the equations, the code and the numerical scheme must be checked by a competent person
+  before any other use.
+- Known simplifications: shift reactors at a fixed outlet temperature (real ones are adiabatic), ammonia converter at a
+  fixed conversion per pass, PSA and air separation as ideal splitters, Peng-Robinson with the DWSIM default binary
+  coefficients, quasi steady dynamics (first order lags between DWSIM steady states), explicit Euler at 0.25 s checked
+  on the reference case only (flare peak about 3 % too high), one factor at a time sensitivity only.
+- The full model note (equations, assumptions, limits and the checks a human should do, in French):
+  [https://claude.ai/artifact/WCTd5NYhya7nQyzoVZCUgb](https://claude.ai/artifact/WCTd5NYhya7nQyzoVZCUgb).
+- MIT license: no warranty of any kind.
+
 Case study: the INVISTA combined hydrogen / ammonia unit (Victoria, Texas), from its public 2013
 greenhouse gas permit application (US EPA Region 6 archive). The PFD gives what is connected to what,
 the Uhde plot plan gives where things are.

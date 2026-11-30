@@ -463,8 +463,8 @@ def assumptions_fr(maps, derived, sim):
         "Le PSA et la séparation d'air sont des séparateurs idéaux : ce n'est pas le fonctionnement réel de ces unités. "
         "L'air contient seulement 79 % d'azote et 21 % d'oxygène, sans argon. L'oxygène est exporté vers le site (supposé).",
         "Synthèse d'ammoniac : H₂/N₂ = 3, 150 bar, 27 % de conversion de l'azote par passe, boucle de recyclage, séparation à -25 °C, "
-        "1 % de la boucle en purge. Le convertisseur est supposé à température constante (450 °C).",
-        "Le secours azote (stockage liquide et vaporiseurs) fournit 60 % de l'azote nominal. Il démarre sous 23,5 bar sur le réseau azote et monte en 90 s. "
+        "0,5 % du gaz sortant du séparateur en purge. Le convertisseur est supposé à température constante (450 °C).",
+        "Le secours azote (stockage liquide et vaporiseurs) fournit 60 % de l'azote nominal. Il démarre sous 23,6 bar sur le réseau azote et monte en 90 s. "
         "Les volumes des réseaux, les vannes et les réglages des régulateurs sont supposés.",
         "Le retour d'hydrogène au reformeur est brûlé dans les brûleurs (capacité limitée à 0,8 t/h). La torchère prend le reste (vanne de 9 t/h).",
         "Les débits de vapeur, d'eau et de refroidissement sont des ordres de grandeur calculés à partir des puissances thermiques de DWSIM, "
